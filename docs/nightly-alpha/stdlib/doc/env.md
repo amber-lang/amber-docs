@@ -390,8 +390,8 @@ Finds process IDs by name pattern.
 import { pgrep } from "std/env"
 
 const pids = pgrep("nginx")
-for pid in pids {
-    echo(pid)
+for process_id in pids {
+    echo(process_id)
 }
 ```
 
