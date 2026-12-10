@@ -86,7 +86,7 @@ echo("Hello world")
 
 This line is valid in both Amber and Bash:
 - In **Amber**, `//` starts a comment, so the line is ignored
-- In **Bash**, `//` is treated as a directory that not exists, `2> /dev/null` suppresses errors, and `exit 1` terminates the script with an error code
+- In **Bash**, `//` is treated as a directory that does not exist, `2> /dev/null` suppresses errors, and `exit 1` terminates the script with an error code
 
 If you want to run just a small code snippet, you can do that as well:
 
@@ -118,6 +118,7 @@ Here is a list of plugins that support syntax highlighting for Amber language.
 
 | Icon | Name | Location |
 |---|:----:|:-----:|
+| LOGO:emacs | **Emacs** | [Amber mode extension](https://codeberg.org/GeorgGD/amber-mode) |
 | LOGO:hx | **Helix Editor** | [Native Support](https://docs.helix-editor.com/lang-support.html) |
 | LOGO:nova | **Nova** | [Nova extensions](https://extensions.panic.com/extensions/besya/besya.amber/) |
 | LOGO:vim | **Vim** | [Our extension repository](https://github.com/amber-lang/amber-vim) |
