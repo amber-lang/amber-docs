@@ -15,7 +15,7 @@ import shell from 'highlight.js/lib/languages/shell'
 import typescript from 'highlight.js/lib/languages/typescript'
 import yaml from 'highlight.js/lib/languages/yaml'
 import amber from './amber'
-import complexImageParser, { COMPLEX_IMAGE_RULE } from './complexImage'
+import complexImageParser, { COMPLEX_IMAGE_RULE, setComplexImageContext } from './complexImage'
 import { detailsBlockParser, DETAILS_BLOCK_RULE } from './detailsBlock'
 import { generateUrl, getLocation, slugify } from '@/utils/urls'
 import path from 'path'
@@ -148,14 +148,19 @@ function createMarkdownRenderer(currentPath: string) {
 }
 
 export function renderMarkdown(content: string, currentPath: string): string {
-    Marked.setOptions({
-        renderer: createMarkdownRenderer(currentPath),
-        breaks: true,
-        gfm: true,
-        highlight(code: string, lang?: string) {
-            if (!lang || !hljs.getLanguage(lang)) return code
-            return hljs.highlight(code, { language: lang }).value
-        }
-    })
-    return Marked.parse(content)
+    setComplexImageContext(currentPath)
+    try {
+        Marked.setOptions({
+            renderer: createMarkdownRenderer(currentPath),
+            breaks: true,
+            gfm: true,
+            highlight(code: string, lang?: string) {
+                if (!lang || !hljs.getLanguage(lang)) return code
+                return hljs.highlight(code, { language: lang }).value
+            }
+        })
+        return Marked.parse(content)
+    } finally {
+        setComplexImageContext('')
+    }
 }

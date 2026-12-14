@@ -1,18 +1,39 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import copy from 'copy-to-clipboard'
 import style from './Markdown.module.css'
 import attachSwipeToCopy from './swipeToCopy'
 import useTheme from '@/contexts/ThemeContext/useTheme'
+
+const MAX_MERMAID_RETRIES = 3
 
 interface Props {
     children: React.ReactNode
     scrollToHash?: boolean
 }
 
+async function copyTextToClipboard(text: string): Promise<boolean> {
+    if (navigator.clipboard?.writeText) {
+        try {
+            await navigator.clipboard.writeText(text)
+            return true
+        } catch {
+            // Fall back to copy-to-clipboard below
+        }
+    }
+    try {
+        return copy(text)
+    } catch {
+        return false
+    }
+}
+
 export default function MarkdownEnhancer({ children, scrollToHash = true }: Props) {
     const rootRef = useRef<HTMLDivElement>(null)
-    const revealedMermaidRef = useRef<Set<HTMLElement>>(new Set())
+    const renderedMermaidRef = useRef<Set<HTMLElement>>(new Set())
+    const pendingMermaidRef = useRef<Set<HTMLElement>>(new Set())
+    const retryCountRef = useRef<WeakMap<HTMLElement, number>>(new WeakMap())
     const { mode, theme } = useTheme()
 
     // Delegated copy-click + swipe-to-copy on touch devices + initial hash scroll
@@ -20,19 +41,26 @@ export default function MarkdownEnhancer({ children, scrollToHash = true }: Prop
         const root = rootRef.current
         if (!root) return
 
-        const onClick = (e: MouseEvent) => {
+        const onClick = async (e: MouseEvent) => {
             const target = (e.target as HTMLElement | null)?.closest(`.${style['side-action']}`) as HTMLElement | null
             if (!target || !root.contains(target)) return
 
+            let textToCopy: string | null = null
             const linkId = target.getAttribute('data-copy-link')
             if (linkId !== null) {
-                navigator.clipboard?.writeText(window.location.href.split('#')[0] + '#' + linkId)
+                textToCopy = window.location.href.split('#')[0] + '#' + linkId
             } else if (target.hasAttribute('data-copy-code')) {
                 const codeEl = target.parentElement?.children[1] as HTMLElement | undefined
                 if (codeEl) {
-                    navigator.clipboard?.writeText(codeEl.innerText.trim())
+                    textToCopy = codeEl.innerText.trim()
                 }
-            } else {
+            }
+
+            if (textToCopy === null) return
+
+            const copied = await copyTextToClipboard(textToCopy)
+            if (!copied) {
+                console.error('Failed to copy text to clipboard')
                 return
             }
 
@@ -64,7 +92,7 @@ export default function MarkdownEnhancer({ children, scrollToHash = true }: Prop
     }, [scrollToHash])
 
     // Lazily load and render .mermaid blocks only when they approach the viewport,
-    // and re-render already-revealed diagrams cleanly when theme mode changes.
+    // keep failed renders eligible for bounded retry, and re-render rendered diagrams on theme changes.
     useEffect(() => {
         const root = rootRef.current
         if (!root) return
@@ -74,48 +102,79 @@ export default function MarkdownEnhancer({ children, scrollToHash = true }: Prop
 
         let cancelled = false
 
-        const renderNodes = async (nodes: HTMLElement[]) => {
-            if (nodes.length === 0 || cancelled) return
-            const { default: mermaid } = await import('mermaid')
-            if (cancelled) return
+        const renderNodes = async (nodes: HTMLElement[], activeObserver?: IntersectionObserver) => {
+            const eligible = nodes.filter((node) => !pendingMermaidRef.current.has(node))
+            if (eligible.length === 0 || cancelled) return
 
-            for (const node of nodes) {
-                const source = node.getAttribute('data-mermaid-code')
-                if (source !== null) {
-                    node.removeAttribute('data-processed')
-                    node.textContent = source
-                }
+            for (const node of eligible) {
+                pendingMermaidRef.current.add(node)
             }
 
-            mermaid.initialize({
-                startOnLoad: false,
-                theme: 'base',
-                themeVariables: {
-                    primaryColor: theme[mode].codeBackground,
-                    primaryTextColor: theme[mode].text,
-                    primaryBorderColor: theme[mode].border,
-                    lineColor: theme[mode].text,
-                    secondaryColor: theme[mode].background,
-                    tertiaryColor: theme[mode].background,
+            try {
+                const { default: mermaid } = await import('mermaid')
+                if (cancelled) return
+
+                for (const node of eligible) {
+                    const source = node.getAttribute('data-mermaid-code')
+                    if (source !== null) {
+                        node.removeAttribute('data-processed')
+                        node.textContent = source
+                    }
                 }
-            })
 
-            await mermaid.run({
-                nodes,
-                suppressErrors: true
-            })
+                mermaid.initialize({
+                    startOnLoad: false,
+                    theme: 'base',
+                    themeVariables: {
+                        primaryColor: theme[mode].codeBackground,
+                        primaryTextColor: theme[mode].text,
+                        primaryBorderColor: theme[mode].border,
+                        lineColor: theme[mode].text,
+                        secondaryColor: theme[mode].background,
+                        tertiaryColor: theme[mode].background,
+                    }
+                })
+
+                await mermaid.run({
+                    nodes: eligible,
+                    suppressErrors: true
+                })
+
+                if (cancelled) return
+
+                for (const node of eligible) {
+                    renderedMermaidRef.current.add(node)
+                    retryCountRef.current.delete(node)
+                    activeObserver?.unobserve(node)
+                }
+            } catch (error) {
+                console.error('Failed to render Mermaid diagram:', error)
+                if (!cancelled && activeObserver) {
+                    for (const node of eligible) {
+                        const attempts = (retryCountRef.current.get(node) ?? 0) + 1
+                        retryCountRef.current.set(node, attempts)
+                        if (attempts >= MAX_MERMAID_RETRIES) {
+                            activeObserver.unobserve(node)
+                        }
+                    }
+                }
+            } finally {
+                for (const node of eligible) {
+                    pendingMermaidRef.current.delete(node)
+                }
+            }
         }
 
-        // Re-render any diagrams that were already revealed (e.g. after theme toggle)
-        const alreadyRevealed = mermaidNodes.filter((n) => revealedMermaidRef.current.has(n))
-        if (alreadyRevealed.length > 0) {
-            renderNodes(alreadyRevealed).catch((error) => {
-                console.error(error)
-            })
+        // Re-render any diagrams that were already rendered (e.g. after theme toggle)
+        const alreadyRendered = mermaidNodes.filter((n) => renderedMermaidRef.current.has(n))
+        if (alreadyRendered.length > 0) {
+            void renderNodes(alreadyRendered)
         }
 
-        const pendingNodes = mermaidNodes.filter((n) => !revealedMermaidRef.current.has(n))
-        if (pendingNodes.length === 0) {
+        const unrenderedNodes = mermaidNodes.filter(
+            (n) => !renderedMermaidRef.current.has(n) && (retryCountRef.current.get(n) ?? 0) < MAX_MERMAID_RETRIES
+        )
+        if (unrenderedNodes.length === 0) {
             return () => {
                 cancelled = true
             }
@@ -127,21 +186,23 @@ export default function MarkdownEnhancer({ children, scrollToHash = true }: Prop
                 for (const entry of entries) {
                     if (entry.isIntersecting) {
                         const target = entry.target as HTMLElement
-                        revealedMermaidRef.current.add(target)
-                        observer.unobserve(target)
-                        newlyVisible.push(target)
+                        if (
+                            !renderedMermaidRef.current.has(target) &&
+                            !pendingMermaidRef.current.has(target) &&
+                            (retryCountRef.current.get(target) ?? 0) < MAX_MERMAID_RETRIES
+                        ) {
+                            newlyVisible.push(target)
+                        }
                     }
                 }
                 if (newlyVisible.length > 0) {
-                    renderNodes(newlyVisible).catch((error) => {
-                        console.error(error)
-                    })
+                    void renderNodes(newlyVisible, observer)
                 }
             },
             { rootMargin: '600px 0px' }
         )
 
-        for (const node of pendingNodes) {
+        for (const node of unrenderedNodes) {
             observer.observe(node)
         }
 

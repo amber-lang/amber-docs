@@ -4,6 +4,7 @@ const MAX = 50
 const THRESHOLD = 10
 
 export default function attachSwipeToCopy(root: HTMLElement, containerClass: string): () => void {
+    let activePointerId: number | null = null
     let activeBlock: HTMLDivElement | null = null
     let activeSideAction: HTMLDivElement | null = null
     let startX = 0
@@ -17,7 +18,24 @@ export default function attachSwipeToCopy(root: HTMLElement, containerClass: str
         }, 100)
     }
 
+    const resetActive = () => {
+        if (!activeBlock || !activeSideAction) {
+            activePointerId = null
+            activeBlock = null
+            activeSideAction = null
+            return
+        }
+        const block = activeBlock
+        const sideAction = activeSideAction
+        activePointerId = null
+        activeBlock = null
+        activeSideAction = null
+        moveBack(block, sideAction)
+    }
+
     const onPointerDown = (e: PointerEvent) => {
+        if (activePointerId !== null) return
+
         const target = e.target as HTMLElement | null
         const block = target?.closest(`.${containerClass}`) as HTMLDivElement | null
         if (!block || !root.contains(block)) return
@@ -32,12 +50,14 @@ export default function attachSwipeToCopy(root: HTMLElement, containerClass: str
             if (codeBlock && codeBlock.scrollLeft > 0) return
         }
 
+        activePointerId = e.pointerId
         activeBlock = block
         activeSideAction = sideAction
         startX = e.x
     }
 
     const onPointerMove = (e: PointerEvent) => {
+        if (activePointerId === null || e.pointerId !== activePointerId) return
         if (!activeBlock || !activeSideAction) return
         const delta = e.x - startX
         if (delta < 0 || delta > MAX) return
@@ -46,18 +66,25 @@ export default function attachSwipeToCopy(root: HTMLElement, containerClass: str
     }
 
     const onScroll = () => {
-        if (!activeBlock || !activeSideAction) return
-        const block = activeBlock
-        const sideAction = activeSideAction
-        activeBlock = null
-        activeSideAction = null
-        moveBack(block, sideAction)
+        if (activePointerId === null) return
+        resetActive()
+    }
+
+    const onPointerCancel = (e: PointerEvent) => {
+        if (activePointerId === null || e.pointerId !== activePointerId) return
+        resetActive()
     }
 
     const onPointerUp = (e: PointerEvent) => {
-        if (!activeBlock || !activeSideAction) return
+        if (activePointerId === null || e.pointerId !== activePointerId) return
+        if (!activeBlock || !activeSideAction) {
+            activePointerId = null
+            return
+        }
+
         const block = activeBlock
         const sideAction = activeSideAction
+        activePointerId = null
         activeBlock = null
         activeSideAction = null
 
@@ -79,12 +106,15 @@ export default function attachSwipeToCopy(root: HTMLElement, containerClass: str
     root.addEventListener('pointerdown', onPointerDown)
     window.addEventListener('pointermove', onPointerMove, { passive: true })
     window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('pointercancel', onPointerCancel)
     window.addEventListener('pointerup', onPointerUp)
 
     return () => {
+        resetActive()
         root.removeEventListener('pointerdown', onPointerDown)
         window.removeEventListener('pointermove', onPointerMove)
         window.removeEventListener('scroll', onScroll)
+        window.removeEventListener('pointercancel', onPointerCancel)
         window.removeEventListener('pointerup', onPointerUp)
     }
 }

@@ -68,7 +68,8 @@ export default function FullPageTracker({ docs }: Props) {
             const target = document.getElementById(id)
             if (target) {
                 target.scrollIntoView({ behavior: 'auto' })
-                return
+                const rafId = requestAnimationFrame(() => target.scrollIntoView({ behavior: 'auto' }))
+                return () => cancelAnimationFrame(rafId)
             }
         }
 

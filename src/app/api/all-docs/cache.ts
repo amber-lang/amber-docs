@@ -71,23 +71,24 @@ async function loadAllDocsForVersion(version: string): Promise<AllDocsResponse> 
     const { docs: toc } = JSON.parse(indexContent)
 
     const flatDocs = getFlatTableOfContents(toc)
-    const docMeta = flatDocs.map(doc => ({
-        ...doc,
-        section: doc.section ?? doc.title,
-        fullPath: `${version}/${doc.path}`
-    }))
+    const localDocMeta = flatDocs
+        .filter((doc) => !doc.url)
+        .map(doc => ({
+            ...doc,
+            section: doc.section ?? doc.title,
+            fullPath: `${version}/${doc.path}`
+        }))
 
-    const loadedDocs = await Promise.all(
-        docMeta.map(async ({ path: docPath, title, section, fullPath }) => {
+    const docs = await Promise.all(
+        localDocMeta.map(async ({ path: docPath, title, section, fullPath }) => {
             const doc = await getDocument(fullPath)
-            if (doc) {
-                return { path: docPath, title, section, content: doc.content }
+            if (!doc) {
+                throw new Error(`Failed to load local chapter "${fullPath}"`)
             }
-            return null
+            return { path: docPath, title, section, content: doc.content }
         })
     )
 
-    const docs = loadedDocs.filter((d): d is DocContent => d !== null)
     return { docs, version }
 }
 
