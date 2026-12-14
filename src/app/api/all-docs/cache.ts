@@ -65,7 +65,13 @@ export function getCachedAllDocs(version: string): AllDocsResponse | null {
     return getCache().allDocsJson.get(version) ?? null
 }
 
-async function loadAllDocsForVersion(version: string): Promise<AllDocsResponse> {
+interface LoadedDocs {
+    response: AllDocsResponse
+    /** False when at least one local chapter failed to load; such results are never cached. */
+    complete: boolean
+}
+
+async function loadAllDocsForVersion(version: string): Promise<LoadedDocs> {
     const indexPath = path.join(process.cwd(), 'docs', version, 'index.json')
     const indexContent = await fs.readFile(indexPath, 'utf-8')
     const { docs: toc } = JSON.parse(indexContent)
@@ -79,17 +85,19 @@ async function loadAllDocsForVersion(version: string): Promise<AllDocsResponse> 
             fullPath: `${version}/${doc.path}`
         }))
 
-    const docs = await Promise.all(
+    const loaded = await Promise.all(
         localDocMeta.map(async ({ path: docPath, title, section, fullPath }) => {
             const doc = await getDocument(fullPath)
             if (!doc) {
-                throw new Error(`Failed to load local chapter "${fullPath}"`)
+                console.error(`Failed to load local chapter "${fullPath}", skipping it`)
+                return null
             }
             return { path: docPath, title, section, content: doc.content }
         })
     )
 
-    return { docs, version }
+    const docs = loaded.filter((doc): doc is DocContent => doc !== null)
+    return { response: { docs, version }, complete: docs.length === loaded.length }
 }
 
 export async function getOrLoadAllDocs(version: string): Promise<AllDocsResponse> {
@@ -99,8 +107,8 @@ export async function getOrLoadAllDocs(version: string): Promise<AllDocsResponse
         if (cached) return cached
     }
 
-    const response = await loadAllDocsForVersion(version)
-    if (isProd()) {
+    const { response, complete } = await loadAllDocsForVersion(version)
+    if (isProd() && complete) {
         cache.allDocsJson.set(version, response)
     }
     return response
@@ -115,7 +123,7 @@ export async function getOrLoadAllDocsGzip(version: string): Promise<Buffer> {
 
     const response = await getOrLoadAllDocs(version)
     const gzipped = await gzipAsync(JSON.stringify(response))
-    if (isProd()) {
+    if (isProd() && cache.allDocsJson.get(version) === response) {
         cache.allDocsGzip.set(version, gzipped)
     }
     return gzipped
@@ -128,7 +136,8 @@ export async function getAllDocsWithHtml(version: string): Promise<RenderedDocCo
         if (cached) return cached
     }
 
-    const { docs } = await getOrLoadAllDocs(version)
+    const response = await getOrLoadAllDocs(version)
+    const { docs } = response
     const rendered: RenderedDocContent[] = docs.map((doc) => ({
         path: doc.path,
         title: doc.title,
@@ -136,7 +145,7 @@ export async function getAllDocsWithHtml(version: string): Promise<RenderedDocCo
         html: renderMarkdown(doc.content, `/${version}/${doc.path}`),
     }))
 
-    if (isProd()) {
+    if (isProd() && cache.allDocsJson.get(version) === response) {
         cache.allDocsHtml.set(version, rendered)
     }
     return rendered
@@ -153,7 +162,11 @@ export async function preloadAllDocs() {
 
     for (const version of versions) {
         try {
-            const response = await loadAllDocsForVersion(version)
+            const { response, complete } = await loadAllDocsForVersion(version)
+            if (!complete) {
+                console.error(`Docs for version ${version} are incomplete, not caching them`)
+                continue
+            }
             cache.allDocsJson.set(version, response)
 
             const gzipped = await gzipAsync(JSON.stringify(response))

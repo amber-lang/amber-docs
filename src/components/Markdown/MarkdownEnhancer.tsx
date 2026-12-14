@@ -110,6 +110,8 @@ export default function MarkdownEnhancer({ children, scrollToHash = true }: Prop
                 pendingMermaidRef.current.add(node)
             }
 
+            let succeeded: HTMLElement[] = []
+            let failed: HTMLElement[] = eligible
             try {
                 const { default: mermaid } = await import('mermaid')
                 if (cancelled) return
@@ -135,32 +137,42 @@ export default function MarkdownEnhancer({ children, scrollToHash = true }: Prop
                     }
                 })
 
-                await mermaid.run({
-                    nodes: eligible,
-                    suppressErrors: true
-                })
-
+                // Without suppressErrors, mermaid still renders every node but rethrows the first
+                // error afterwards, so per-node success is determined by whether an SVG was produced.
+                try {
+                    await mermaid.run({ nodes: eligible })
+                } catch (error) {
+                    console.error('Failed to render Mermaid diagram:', error)
+                }
                 if (cancelled) return
 
-                for (const node of eligible) {
-                    renderedMermaidRef.current.add(node)
-                    retryCountRef.current.delete(node)
-                    activeObserver?.unobserve(node)
-                }
+                succeeded = eligible.filter((node) => node.querySelector('svg') !== null)
+                failed = eligible.filter((node) => node.querySelector('svg') === null)
             } catch (error) {
-                console.error('Failed to render Mermaid diagram:', error)
-                if (!cancelled && activeObserver) {
+                console.error('Failed to load Mermaid:', error)
+                if (cancelled) return
+            } finally {
+                // When cancelled, releasePending() already cleared these and a newer run may own them now
+                if (!cancelled) {
                     for (const node of eligible) {
-                        const attempts = (retryCountRef.current.get(node) ?? 0) + 1
-                        retryCountRef.current.set(node, attempts)
-                        if (attempts >= MAX_MERMAID_RETRIES) {
-                            activeObserver.unobserve(node)
-                        }
+                        pendingMermaidRef.current.delete(node)
                     }
                 }
-            } finally {
-                for (const node of eligible) {
-                    pendingMermaidRef.current.delete(node)
+            }
+
+            for (const node of succeeded) {
+                renderedMermaidRef.current.add(node)
+                retryCountRef.current.delete(node)
+                activeObserver?.unobserve(node)
+            }
+            for (const node of failed) {
+                // Leave the source in place so a later attempt starts from clean input
+                node.removeAttribute('data-processed')
+                renderedMermaidRef.current.delete(node)
+                const attempts = (retryCountRef.current.get(node) ?? 0) + 1
+                retryCountRef.current.set(node, attempts)
+                if (attempts >= MAX_MERMAID_RETRIES) {
+                    activeObserver?.unobserve(node)
                 }
             }
         }
@@ -174,10 +186,17 @@ export default function MarkdownEnhancer({ children, scrollToHash = true }: Prop
         const unrenderedNodes = mermaidNodes.filter(
             (n) => !renderedMermaidRef.current.has(n) && (retryCountRef.current.get(n) ?? 0) < MAX_MERMAID_RETRIES
         )
-        if (unrenderedNodes.length === 0) {
-            return () => {
-                cancelled = true
+        // A cancelled run (e.g. theme toggled while mermaid was loading) must not keep its nodes
+        // marked as pending, otherwise the next run's observer skips them and never fires again.
+        const releasePending = () => {
+            cancelled = true
+            for (const node of mermaidNodes) {
+                pendingMermaidRef.current.delete(node)
             }
+        }
+
+        if (unrenderedNodes.length === 0) {
+            return releasePending
         }
 
         const observer = new IntersectionObserver(
@@ -207,7 +226,7 @@ export default function MarkdownEnhancer({ children, scrollToHash = true }: Prop
         }
 
         return () => {
-            cancelled = true
+            releasePending()
             observer.disconnect()
         }
     }, [mode, theme])
