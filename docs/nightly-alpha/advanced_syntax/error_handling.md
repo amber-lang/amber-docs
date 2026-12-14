@@ -108,7 +108,16 @@ Inside a `failed` block, `status()` returns the exit code of the failed operatio
 
 ## Error Handling Blocks
 
-Amber provides three modifiers to handle the outcome of failable operations: `failed`, `succeeded`, and `exited`.
+Amber provides three modifiers to handle the outcome of failable operations: `failed`, `succeeded`, and `exited`. All of the blocks can only be used at the statement level.
+
+```ab
+$ command $ failed {
+    echo("This command failed")
+}
+
+// Handler blocks don't work nested in expressions
+echo("This does not {$ compile $ failed { echo("and work") }}")
+```
 
 ### `failed`
 
@@ -126,7 +135,7 @@ let result = someFailableFunction() failed(code) {
 The `succeeded` modifier runs its block only when the preceding operation completes successfully:
 
 ```ab
-let result = someFailableFunction() succeeded {
+let [a, b] = someFailableFunction() succeeded {
     echo("Operation completed successfully")
 }
 ```
