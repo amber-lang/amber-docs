@@ -9,23 +9,27 @@ interface Props {
     }>
 }
 
+export function generateStaticParams() {
+    return config.allVersions.map((version) => ({ version }))
+}
+
 export default async function VersionedFullPageRoute({ params }: Props) {
     const { version } = await params
-    
+
     // Validate version
     const versionRegex = /^(?:\d+\.\d+\.\d+(?:-(?:alpha|beta))?|nightly(?:-alpha)?)$/
     if (!versionRegex.test(version)) {
         notFound()
     }
-    
+
     // Check if version exists
     if (!config.allVersions.includes(version)) {
         notFound()
     }
-    
+
     return (
         <VersionProvider version={version}>
-            <FullPage />
+            <FullPage version={version} />
         </VersionProvider>
     )
 }

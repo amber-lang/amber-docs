@@ -149,7 +149,6 @@ html[mode="light"] .markdown .light-dark img:last-child {
 .side-action {
     mask-repeat: no-repeat;
     mask-size: 1.5rem 1.5rem;
-    will-change: mask-size, mask-position, background-color;
     mask-position: left center;
     background-color: transparent;
     opacity: 0;

@@ -12,7 +12,7 @@ import { getDocDescriptor, getFlatTableOfContents } from '@/utils/docs'
 import { getTableOfContents } from '@/utils/docsServer'
 import InfoCard from '@/components/InfoCard/InfoCard'
 import NavigationLayout from '@/layouts/NavigationLayout/NavigationLayout'
-import ClientMarkdown from '@/components/Markdown/ClientMarkdown'
+import Markdown from '@/components/Markdown/Markdown'
 import SectionTracker from '@/components/SectionTracker/SectionTracker'
 
 import RightSidebar from '@/components/RightSidebar/RightSidebar'
@@ -47,7 +47,7 @@ export default async function Page({ location, document }: Props) {
                     <div className={style.title}>
                         {docDesc.title}
                     </div>
-                    <ClientMarkdown content={document.content} initialPath={`/${location.fullPath}`} />
+                    <Markdown content={document.content} currentPath={`/${location.fullPath}`} />
                     <ChapterNavigation flatToc={flatToc} index={docDesc.index} />
                 </div>
             </div>

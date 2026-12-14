@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { ThemeContext } from './useTheme'
 import { ThemeMode, ThemeConfig, defaultThemeConfig } from './config'
 
@@ -10,9 +10,11 @@ interface Props {
     theme?: ThemeConfig
 }
 
+const DEFAULT_THEME = defaultThemeConfig()
+
 export default function ThemeProvider({ children, mode, theme }: Props) {
     const [themeMode, setThemeMode] = useState<ThemeMode | null>(null)
-    const globalTheme = theme ?? defaultThemeConfig()
+    const globalTheme = theme ?? DEFAULT_THEME
 
     useEffect(() => {
         // Sync state with the attribute set by ThemeScript
@@ -51,18 +53,18 @@ export default function ThemeProvider({ children, mode, theme }: Props) {
         }
     }, [themeMode, globalTheme])
 
-    const handleSetThemeMode = (value: ThemeMode) => {
+    const handleSetThemeMode = useCallback((value: ThemeMode) => {
         setThemeMode(value)
-    }
+    }, [])
+
+    const contextValue = useMemo(() => ({
+        theme: globalTheme,
+        mode: themeMode || 'light',
+        setThemeMode: handleSetThemeMode
+    }), [globalTheme, themeMode, handleSetThemeMode])
 
     return (
-        <ThemeContext.Provider
-            value={{
-                theme: globalTheme,
-                mode: themeMode || 'light',
-                setThemeMode: handleSetThemeMode
-            }}
-        >
+        <ThemeContext.Provider value={contextValue}>
             {children}
         </ThemeContext.Provider>
     )
