@@ -25,11 +25,11 @@ export default function complexImageParser(execArr?: string[]): string {
 
     if (execArr[4]) {
         return `<div class="${[style.container, style['light-dark']].join(' ')}">
-            <img src="${execArr[3]}" alt="${execArr[1]}" class="${style.image}" style="${styles.join(';')}"/>
-            <img src="${execArr[4]}" alt="${execArr[1]}" class="${style.image}" style="${styles.join(';')}"/>
+            <img src="${execArr[3]}" alt="${execArr[1]}" class="${style.image}" style="${styles.join(';')}" loading="lazy" decoding="async"/>
+            <img src="${execArr[4]}" alt="${execArr[1]}" class="${style.image}" style="${styles.join(';')}" loading="lazy" decoding="async"/>
         </div>`
     }
     return `<div class="${style.container}">
-        <img src="${execArr[3]}" alt="${execArr[1]}" class="${style.image}" style="${styles.join(';')}"/>
+        <img src="${execArr[3]}" alt="${execArr[1]}" class="${style.image}" style="${styles.join(';')}" loading="lazy" decoding="async"/>
     </div>`
 }

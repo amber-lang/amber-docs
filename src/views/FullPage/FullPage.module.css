@@ -23,6 +23,16 @@
 
 .docContent {
     margin-bottom: 2rem;
+    padding-left: 3.5rem;
+    margin-left: -3.5rem;
+    padding-right: 4rem;
+    margin-right: -4rem;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 1200px;
+}
+
+.docContent:has(:global(.mermaid)) {
+    content-visibility: visible;
 }
 
 .loading {

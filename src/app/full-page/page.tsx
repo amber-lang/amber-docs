@@ -5,7 +5,7 @@ import config from '@/../config.json'
 export default function FullPageRoute() {
     return (
         <VersionProvider version={config.defaultVersion}>
-            <FullPage />
+            <FullPage version={config.defaultVersion} />
         </VersionProvider>
     )
 }

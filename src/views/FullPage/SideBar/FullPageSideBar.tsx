@@ -1,52 +1,50 @@
 'use client'
 
-import React from 'react'
+import React, { useMemo } from 'react'
 import { Island } from '@/components/Island'
 import { Text } from '@/components/Text'
 import style from './FullPageSideBar.module.css'
 import useSidebar from '@/contexts/DocumentContext/useSidebar'
-import { SCROLL_OFFSET } from '../FullPage'
-
-interface DocContent {
-    path: string
-    title: string
-    section: string
-}
+import { DocMeta, SCROLL_OFFSET } from '../constants'
 
 interface Props {
-    docs: DocContent[]
+    docs: DocMeta[]
     isFixed?: boolean
+}
+
+function scrollToElement(element: Element | null) {
+    if (!element) return
+    const align = () => {
+        const elementTop = element.getBoundingClientRect().top + window.scrollY
+        window.scrollTo({ top: Math.max(elementTop - SCROLL_OFFSET, 0), behavior: 'auto' })
+    }
+    align()
+    requestAnimationFrame(align)
 }
 
 export default function FullPageSideBar({ docs, isFixed = false }: Props) {
     const { isOpen } = useSidebar()
     const tocRef = React.useRef<HTMLDivElement>(null)
 
-    // Group docs by section
-    const sections = docs.reduce<Record<string, DocContent[]>>((acc, doc) => {
-        if (!acc[doc.section]) {
-            acc[doc.section] = []
+    const { sections, sectionOrder } = useMemo(() => {
+        const grouped: Record<string, DocMeta[]> = {}
+        const order: string[] = []
+        for (const doc of docs) {
+            if (!grouped[doc.section]) {
+                grouped[doc.section] = []
+                order.push(doc.section)
+            }
+            grouped[doc.section].push(doc)
         }
-        acc[doc.section].push(doc)
-        return acc
-    }, {})
+        return { sections: grouped, sectionOrder: order }
+    }, [docs])
 
-    const sectionOrder = [...new Set(docs.map(d => d.section))]
-
-    const scrollToDoc = (path: string) => {
-        const element = document.querySelector(`[data-doc-path="${path}"]`)
-        if (element) {
-            const elementTop = element.getBoundingClientRect().top + window.scrollY
-            window.scrollTo({ top: Math.max(elementTop - SCROLL_OFFSET, 0), behavior: 'auto' })
-        }
+    const scrollToDoc = (docPath: string) => {
+        scrollToElement(document.querySelector(`[data-doc-path="${CSS.escape(docPath)}"]`))
     }
 
     const scrollToSection = (section: string) => {
-        const element = document.querySelector(`[data-section="${section}"]`)
-        if (element) {
-            const elementTop = element.getBoundingClientRect().top + window.scrollY
-            window.scrollTo({ top: Math.max(elementTop - SCROLL_OFFSET, 0), behavior: 'auto' })
-        }
+        scrollToElement(document.querySelector(`[data-section="${CSS.escape(section)}"]`))
     }
 
     return (
