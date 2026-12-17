@@ -153,7 +153,13 @@ void main() {
     vec4 b = texture(uBloom, vUv);
     vec4 y = vec4(b.rgb * 2.0, max(x.a, b.a));
     vec4 res = mix(x, vec4(x.rgb + y.rgb - min(x.rgb * y.rgb, vec3(1.0)), y.a), y.a);
-    outColor = vec4(linearToSrgb(res.rgb), res.a);
+    float alpha = clamp(res.a, 0.0, 1.0);
+    if (alpha <= 0.0) {
+        outColor = vec4(0.0);
+        return;
+    }
+    vec3 encoded = clamp(linearToSrgb(res.rgb / alpha), 0.0, 1.0);
+    outColor = vec4(encoded * alpha, alpha);
 }`;
 
 function decodeMesh() {
@@ -183,19 +189,25 @@ function compile(gl: WebGL2RenderingContext, type: number, src: string) {
 function link(gl: WebGL2RenderingContext, vs: string, fs: string) {
     const p = gl.createProgram();
     if (!p) throw new Error("program");
-    const a = compile(gl, gl.VERTEX_SHADER, vs);
-    const b = compile(gl, gl.FRAGMENT_SHADER, fs);
-    gl.attachShader(p, a);
-    gl.attachShader(p, b);
-    gl.linkProgram(p);
-    gl.deleteShader(a);
-    gl.deleteShader(b);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-        const err = gl.getProgramInfoLog(p);
+    let a: WebGLShader | null = null;
+    let b: WebGLShader | null = null;
+    try {
+        a = compile(gl, gl.VERTEX_SHADER, vs);
+        b = compile(gl, gl.FRAGMENT_SHADER, fs);
+        gl.attachShader(p, a);
+        gl.attachShader(p, b);
+        gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+            throw new Error(gl.getProgramInfoLog(p) || "link");
+        }
+        return p;
+    } catch (err) {
         gl.deleteProgram(p);
-        throw new Error(err || "link");
+        throw err;
+    } finally {
+        if (a) gl.deleteShader(a);
+        if (b) gl.deleteShader(b);
     }
-    return p;
 }
 
 interface Target {
@@ -258,18 +270,39 @@ export default function AmberScene() {
         let height = 0;
         let contextLost = gl.isContextLost();
 
-        const makeTarget = (w: number, h: number): Target => {
-            const tex = gl.createTexture()!;
+        const makeTarget = (w: number, h: number): Target | null => {
+            const tex = gl.createTexture();
+            const fb = gl.createFramebuffer();
+            if (!tex || !fb) {
+                if (tex) gl.deleteTexture(tex);
+                if (fb) gl.deleteFramebuffer(fb);
+                return null;
+            }
             gl.bindTexture(gl.TEXTURE_2D, tex);
             gl.texImage2D(gl.TEXTURE_2D, 0, internalFmt, w, h, 0, gl.RGBA, texType, null);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-            const fb = gl.createFramebuffer()!;
             gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
             gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+            if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+                gl.deleteFramebuffer(fb);
+                gl.deleteTexture(tex);
+                return null;
+            }
             return { fb, tex, w, h };
+        };
+
+        const clearHandles = () => {
+            msaaFb = msaaColor = msaaDepth = null;
+            sceneTarget = lumTarget = null;
+            downTargets = [];
+            upTargets = [];
+            buffers = [];
+            meshVao = quadVao = null;
+            meshProg = lumProg = downProg = upProg = compProg = null;
+            width = height = 0;
         };
 
         const destroyTargets = () => {
@@ -305,15 +338,39 @@ export default function AmberScene() {
         };
 
         const initResources = (): boolean => {
+            if (contextLost || gl.isContextLost()) {
+                contextLost = true;
+                clearHandles();
+                return false;
+            }
             disposeResources();
             const hasColorBufferFloat = Boolean(gl.getExtension("EXT_color_buffer_float"));
             const hasHalfFloat =
                 hasColorBufferFloat || Boolean(gl.getExtension("EXT_color_buffer_half_float"));
             internalFmt = hasHalfFloat ? gl.RGBA16F : gl.RGBA8;
             texType = hasHalfFloat ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
-            const maxSamples = gl.getParameter(gl.MAX_SAMPLES) as number;
-            // Multisampled RGBA16F requires EXT_color_buffer_float in WebGL2
-            samples = hasColorBufferFloat || !hasHalfFloat ? Math.min(4, maxSamples || 0) : 0;
+            // Multisampled RGBA16F requires EXT_color_buffer_float; pick highest common sample count <= 4
+            samples = 0;
+            if (hasColorBufferFloat || !hasHalfFloat) {
+                const colorCounts = gl.getInternalformatParameter(
+                    gl.RENDERBUFFER,
+                    internalFmt,
+                    gl.SAMPLES
+                ) as Int32Array | null;
+                const depthCounts = gl.getInternalformatParameter(
+                    gl.RENDERBUFFER,
+                    gl.DEPTH_COMPONENT16,
+                    gl.SAMPLES
+                ) as Int32Array | null;
+                if (colorCounts && depthCounts) {
+                    const depthSet = new Set(depthCounts);
+                    for (const count of colorCounts) {
+                        if (count <= 4 && count > samples && depthSet.has(count)) {
+                            samples = count;
+                        }
+                    }
+                }
+            }
 
             try {
                 meshProg = link(gl, MESH_VS, MESH_FS);
@@ -321,32 +378,42 @@ export default function AmberScene() {
                 downProg = link(gl, QUAD_VS, DOWN_FS);
                 upProg = link(gl, QUAD_VS, UP_FS);
                 compProg = link(gl, QUAD_VS, COMP_FS);
+
+                meshVao = gl.createVertexArray();
+                if (!meshVao) throw new Error("vao");
+                gl.bindVertexArray(meshVao);
+
+                const bindAttr = (loc: number, data: Uint8Array, size: number, type: number) => {
+                    const buf = gl.createBuffer();
+                    if (!buf) throw new Error("buffer");
+                    buffers.push(buf);
+                    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+                    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+                    gl.enableVertexAttribArray(loc);
+                    gl.vertexAttribPointer(loc, size, type, true, 0, 0);
+                };
+                bindAttr(0, mesh.pos, 3, gl.SHORT);
+                bindAttr(1, mesh.norm, 3, gl.BYTE);
+                bindAttr(2, mesh.v, 1, gl.UNSIGNED_BYTE);
+
+                const idxBuf = gl.createBuffer();
+                if (!idxBuf) throw new Error("buffer");
+                buffers.push(idxBuf);
+                gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+                gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.idx, gl.STATIC_DRAW);
+
+                quadVao = gl.createVertexArray();
+                if (!quadVao) throw new Error("vao");
             } catch (err) {
-                setFailed(err instanceof Error ? err.message : "Shader compilation failed");
+                if (gl.isContextLost()) {
+                    contextLost = true;
+                    clearHandles();
+                } else {
+                    disposeResources();
+                    setFailed(err instanceof Error ? err.message : "Shader compilation failed");
+                }
                 return false;
             }
-
-            meshVao = gl.createVertexArray();
-            gl.bindVertexArray(meshVao);
-
-            const bindAttr = (loc: number, data: Uint8Array, size: number, type: number) => {
-                const buf = gl.createBuffer()!;
-                buffers.push(buf);
-                gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-                gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-                gl.enableVertexAttribArray(loc);
-                gl.vertexAttribPointer(loc, size, type, true, 0, 0);
-            };
-            bindAttr(0, mesh.pos, 3, gl.SHORT);
-            bindAttr(1, mesh.norm, 3, gl.BYTE);
-            bindAttr(2, mesh.v, 1, gl.UNSIGNED_BYTE);
-
-            const idxBuf = gl.createBuffer()!;
-            buffers.push(idxBuf);
-            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
-            gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.idx, gl.STATIC_DRAW);
-
-            quadVao = gl.createVertexArray();
 
             uRot = gl.getUniformLocation(meshProg, "uRot");
             uScale = gl.getUniformLocation(meshProg, "uScale");
@@ -368,24 +435,20 @@ export default function AmberScene() {
             return true;
         };
 
-        const resize = () => {
-            if (contextLost || !meshProg) return;
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
-            const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
-            if (w === width && h === height) return;
-            width = w;
-            height = h;
+        const allocateTargets = (w: number, h: number): boolean => {
+            destroyTargets();
             canvas.width = w;
             canvas.height = h;
 
-            destroyTargets();
             sceneTarget = makeTarget(w, h);
+            if (!sceneTarget) return false;
 
-            msaaFb = gl.createFramebuffer()!;
+            msaaFb = gl.createFramebuffer();
+            msaaColor = gl.createRenderbuffer();
+            msaaDepth = gl.createRenderbuffer();
+            if (!msaaFb || !msaaColor || !msaaDepth) return false;
+
             gl.bindFramebuffer(gl.FRAMEBUFFER, msaaFb);
-            msaaColor = gl.createRenderbuffer()!;
-            msaaDepth = gl.createRenderbuffer()!;
             const allocMsaa = (s: number) => {
                 gl.bindRenderbuffer(gl.RENDERBUFFER, msaaColor);
                 if (s > 1) {
@@ -407,26 +470,69 @@ export default function AmberScene() {
                 samples = 0;
                 allocMsaa(0);
             }
+            if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+                return false;
+            }
 
             lumTarget = makeTarget(w, h);
+            if (!lumTarget) return false;
 
             let mw = Math.max(1, Math.round(w / 2));
             let mh = Math.max(1, Math.round(h / 2));
             for (let i = 0; i < 8; i++) {
-                downTargets.push(makeTarget(mw, mh));
-                upTargets.push(makeTarget(mw, mh));
+                const down = makeTarget(mw, mh);
+                const up = makeTarget(mw, mh);
+                if (!down || !up) {
+                    if (down) {
+                        gl.deleteFramebuffer(down.fb);
+                        gl.deleteTexture(down.tex);
+                    }
+                    if (up) {
+                        gl.deleteFramebuffer(up.fb);
+                        gl.deleteTexture(up.tex);
+                    }
+                    return false;
+                }
+                downTargets.push(down);
+                upTargets.push(up);
                 if (mw <= 2 && mh <= 2) break;
                 mw = Math.max(1, Math.round(mw / 2));
                 mh = Math.max(1, Math.round(mh / 2));
             }
+            return true;
         };
 
-        if (!contextLost) {
-            if (!initResources()) return;
-            resize();
-        }
-        const ro = new ResizeObserver(resize);
-        ro.observe(canvas);
+        const resize = (): boolean => {
+            if (contextLost || !meshProg) return false;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const targetW = Math.max(1, Math.round(canvas.clientWidth * dpr));
+            const targetH = Math.max(1, Math.round(canvas.clientHeight * dpr));
+            if (targetW === width && targetH === height && sceneTarget && msaaFb && lumTarget) {
+                return true;
+            }
+
+            width = 0;
+            height = 0;
+            const scales = targetW > 1 || targetH > 1 ? [1, 0.5] : [1];
+            for (const factor of scales) {
+                const w = Math.max(1, Math.round(targetW * factor));
+                const h = Math.max(1, Math.round(targetH * factor));
+                if (allocateTargets(w, h)) {
+                    width = w;
+                    height = h;
+                    return true;
+                }
+                if (gl.isContextLost()) {
+                    contextLost = true;
+                    clearHandles();
+                    return false;
+                }
+            }
+
+            disposeResources();
+            setFailed("Failed to allocate WebGL framebuffers");
+            return false;
+        };
 
         let frame = 0;
         let rotY = 0;
@@ -559,26 +665,28 @@ export default function AmberScene() {
             e.preventDefault();
             contextLost = true;
             cancelFrame();
-            msaaFb = msaaColor = msaaDepth = null;
-            sceneTarget = lumTarget = null;
-            downTargets = [];
-            upTargets = [];
-            buffers = [];
-            meshVao = quadVao = null;
-            meshProg = lumProg = downProg = upProg = compProg = null;
-            width = height = 0;
+            clearHandles();
         };
 
         const onContextRestored = () => {
             contextLost = false;
-            if (initResources()) {
-                resize();
+            if (initResources() && resize()) {
                 schedule();
             }
         };
 
+        // Install context listeners before initialization so losses during setup remain recoverable
         canvas.addEventListener("webglcontextlost", onContextLost);
         canvas.addEventListener("webglcontextrestored", onContextRestored);
+
+        if (!contextLost && initResources()) {
+            resize();
+        }
+
+        const ro = new ResizeObserver(() => {
+            if (resize()) schedule();
+        });
+        ro.observe(canvas);
 
         const io = new IntersectionObserver((entries) => {
             if (entries.length === 0) return;
