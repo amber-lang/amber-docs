@@ -9,7 +9,6 @@ import { usePathname, useRouter } from 'next/navigation'
 import style from './Navigation.module.css'
 import useSidebar from '@/contexts/DocumentContext/useSidebar'
 import { useTheme } from '@/contexts/ThemeContext'
-import Image from 'next/image'
 import Dropdown from '../Dropdown/Dropdown'
 import config from "@/../config.json"
 import useVersion from '@/contexts/VersionContext/useVersion'
@@ -49,7 +48,7 @@ export default function Navigation({ hideSearch = false }: Props) {
                 <div className={style.left}>
                     <Link href={`/${version}`}>
                         <div className={style.logo}>
-                            <Image src="/internal/amber.svg" alt="amber" fill />
+                            <img src="/internal/amber.svg" alt="amber" width={48} height={48} style={{ width: '100%', height: '100%', objectFit: 'contain' }} decoding="async" />
                         </div>
                         <div className={style.title}>
                             amber

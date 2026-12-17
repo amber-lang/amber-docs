@@ -47,7 +47,7 @@
 .bold {
     font-weight: 700;
     margin-right: 1rem;
-    font-family: "Cal Sans";
+    font-family: var(--font-cal-sans), "Cal Sans", sans-serif;
 }
 
 .light {

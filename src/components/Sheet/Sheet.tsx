@@ -23,13 +23,14 @@ export default function Sheet({ children }: Props) {
         let sheetHeight = 0
         let lastMoves = [0, 0, 0]
 
-        handle.addEventListener('click', () => {
+        const onHandleClick = () => {
             if (sheet.offsetHeight > 40) {
                 setDown()
             } else {
                 setUp()
             }
-        })
+        }
+        handle.addEventListener('click', onHandleClick)
 
         const getMoveDelta = (e: MouseEvent) => {
             // When user didn't move the mouse at all
@@ -63,15 +64,16 @@ export default function Sheet({ children }: Props) {
             }, 100)
         }
 
-        sheet.addEventListener('pointerdown', (e) => {
+        const onPointerDown = (e: PointerEvent) => {
             initialHeight = e.y
             sheetHeight = sheet.offsetHeight
             const delta = sheetHeight - (window.innerHeight - initialHeight)
             if (delta < 0 || delta > 70) return
             trigger = true
-        })
+        }
+        sheet.addEventListener('pointerdown', onPointerDown)
 
-        addEventListener('pointerup', (e) => {
+        const onPointerUp = (e: PointerEvent) => {
             trigger = false
             const height = getHeight(e)
             const moveDelta = getMoveDelta(e)
@@ -86,16 +88,25 @@ export default function Sheet({ children }: Props) {
                 setUp()
             }
             lastMoves = [0, 0, 0]
-        })
+        }
+        addEventListener('pointerup', onPointerUp)
 
-        addEventListener('pointermove', (e) => {
+        const onPointerMove = (e: PointerEvent) => {
             if (!trigger) return
             const height = getHeight(e)
             if (height < 40 || height > MAX) return
             sheet.style.height = `${height}px`
             content.style.height = `${height - MARGIN}px`
             lastMoves = [e.y, ...lastMoves.slice(0,2)]
-        })
+        }
+        addEventListener('pointermove', onPointerMove)
+
+        return () => {
+            handle.removeEventListener('click', onHandleClick)
+            sheet.removeEventListener('pointerdown', onPointerDown)
+            removeEventListener('pointerup', onPointerUp)
+            removeEventListener('pointermove', onPointerMove)
+        }
     }, [])
 
     return (

@@ -1,11 +1,10 @@
 import config from "@/../config.json"
-import path from 'path'
 
 export function generateUrl(version: string, pathname: string) {
     if (version === config.defaultVersion) {
         return pathname
     }
-    return path.join(version, pathname)
+    return [version, pathname].filter(Boolean).join('/').replace(/\/+/g, '/')
 }
 
 export function cleanHeading(text: string) {
