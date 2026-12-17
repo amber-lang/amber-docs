@@ -15,7 +15,7 @@
 
 .title {
     display: inline-block;
-    font-family: "Cal Sans";
+    font-family: var(--font-cal-sans), "Cal Sans", sans-serif;
     font-size: 1.75rem;
     line-height: 3rem;
     vertical-align: middle;

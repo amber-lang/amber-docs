@@ -6,11 +6,10 @@ import { Text } from '@/components/Text'
 import style from './SideBar.module.css'
 import { DocDescriptor } from '@/utils/docs'
 import { TocSection } from '@/utils/docsServer'
-import Link from 'next/link'
 import PrefetchLink from '@/components/PrefetchLink'
 import useSidebar from '@/contexts/DocumentContext/useSidebar'
 import useVersion from '@/contexts/VersionContext/useVersion'
-import { generateUrl, slugify } from '@/utils/urls'
+import { generateUrl } from '@/utils/urls'
 
 import OnThisPage from '@/components/OnThisPage/OnThisPage'
 
@@ -42,6 +41,7 @@ export default function SideBar({ headers, docDesc, toc = [], isFixed = false }:
 
             addEventListener('resize', setSize)
             setSize()
+            return () => removeEventListener('resize', setSize)
         }
     }, [])
 

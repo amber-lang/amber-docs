@@ -1,7 +1,6 @@
 import style from "./Main.module.css";
 import { getTableOfContents } from "@/utils/docsServer";
 import SideBar from "@/components/SideBar/SideBar";
-import dynamic from "next/dynamic";
 import SearchBar from "@/components/SearchBar/SearchBar";
 import Sheet from "@/components/Sheet/Sheet";
 import SettingsGrid from "@/components/SettingsGrid/SettingsGrid";

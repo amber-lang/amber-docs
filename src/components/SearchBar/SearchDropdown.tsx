@@ -8,37 +8,35 @@ interface SearchDropdownProps {
     selectedIndex: number
     show: boolean
     isDocked: boolean
-    refs: any
-    floatingStyles: any
-    getFloatingProps: any
-    placement: string
+    top: number
+    left: number
+    placement: 'top' | 'bottom'
     onSelect: () => void
 }
 
-export function SearchDropdown({ 
-    results, 
-    selectedIndex, 
-    show, 
-    isDocked, 
-    refs, 
-    floatingStyles, 
-    getFloatingProps, 
+export function SearchDropdown({
+    results,
+    selectedIndex,
+    show,
+    isDocked,
+    top,
+    left,
     placement,
-    onSelect 
+    onSelect
 }: SearchDropdownProps) {
     if (!show) return null
 
     return (
-        <div 
-            ref={refs.setFloating}
+        <div
             className={[style.options, style.show, placement === 'top' && style.flip].filter(Boolean).join(' ')}
             style={{
-                ...floatingStyles,
-                width: isDocked ? 'min(400px, calc(100vw - 40px))' : 400,
                 position: 'fixed',
+                top,
+                left,
+                transform: placement === 'top' ? 'translateY(-100%) translateZ(0)' : 'translateZ(0)',
+                width: isDocked ? 'min(400px, calc(100vw - 40px))' : 400,
                 zIndex: 1001
             }}
-            {...getFloatingProps()}
         >
             {results.map((item, index) => (
                 <Link href={`/${item.path}`} key={item.path} onClick={onSelect}>
