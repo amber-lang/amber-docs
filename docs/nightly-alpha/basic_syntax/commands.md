@@ -65,6 +65,8 @@ $ cat file.txt $ exited(code) {
 }
 ```
 
+> WARNING: The `failed`, `succeeded` and `exited` blocks can only follow a command that is the whole value of a statement. They cannot be used inside an expression such as `echo($ cat file.txt $ failed { ... })`. You can learn more about the use of the handler blocks in [Error Handling](/advanced_syntax/error_handling).
+
 
 ## Status
 
