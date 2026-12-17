@@ -225,72 +225,27 @@ export default function AmberScene() {
             return;
         }
 
-        const hasColorBufferFloat = Boolean(gl.getExtension("EXT_color_buffer_float"));
-        const hasHalfFloat =
-            hasColorBufferFloat || Boolean(gl.getExtension("EXT_color_buffer_half_float"));
-        const internalFmt = hasHalfFloat ? gl.RGBA16F : gl.RGBA8;
-        const texType = hasHalfFloat ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
-        const maxSamples = gl.getParameter(gl.MAX_SAMPLES) as number;
-        // Multisampled RGBA16F requires EXT_color_buffer_float in WebGL2
-        let samples = hasColorBufferFloat || !hasHalfFloat ? Math.min(4, maxSamples || 0) : 0;
+        const mesh = decodeMesh();
 
-        let meshProg: WebGLProgram;
-        let lumProg: WebGLProgram;
-        let downProg: WebGLProgram;
-        let upProg: WebGLProgram;
-        let compProg: WebGLProgram;
-        try {
-            meshProg = link(gl, MESH_VS, MESH_FS);
-            lumProg = link(gl, QUAD_VS, LUM_FS);
-            downProg = link(gl, QUAD_VS, DOWN_FS);
-            upProg = link(gl, QUAD_VS, UP_FS);
-            compProg = link(gl, QUAD_VS, COMP_FS);
-        } catch (err) {
-            setFailed(err instanceof Error ? err.message : "Shader compilation failed");
-            return;
-        }
+        let internalFmt: number = gl.RGBA8;
+        let texType: number = gl.UNSIGNED_BYTE;
+        let samples = 0;
 
-        const { pos, norm, v, idx } = decodeMesh();
-        const meshVao = gl.createVertexArray();
-        gl.bindVertexArray(meshVao);
+        let meshProg: WebGLProgram | null = null;
+        let lumProg: WebGLProgram | null = null;
+        let downProg: WebGLProgram | null = null;
+        let upProg: WebGLProgram | null = null;
+        let compProg: WebGLProgram | null = null;
+        let meshVao: WebGLVertexArrayObject | null = null;
+        let quadVao: WebGLVertexArrayObject | null = null;
+        let buffers: WebGLBuffer[] = [];
 
-        const buffers: WebGLBuffer[] = [];
-        const bindAttr = (loc: number, data: Uint8Array, size: number, type: number) => {
-            const buf = gl.createBuffer()!;
-            buffers.push(buf);
-            gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-            gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-            gl.enableVertexAttribArray(loc);
-            gl.vertexAttribPointer(loc, size, type, true, 0, 0);
-        };
-        bindAttr(0, pos, 3, gl.SHORT);
-        bindAttr(1, norm, 3, gl.BYTE);
-        bindAttr(2, v, 1, gl.UNSIGNED_BYTE);
-
-        const idxBuf = gl.createBuffer()!;
-        buffers.push(idxBuf);
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
-        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
-
-        const quadVao = gl.createVertexArray();
-
-        const uRot = gl.getUniformLocation(meshProg, "uRot");
-        const uScale = gl.getUniformLocation(meshProg, "uScale");
-        const uOffset = gl.getUniformLocation(meshProg, "uOffset");
-        const uAspect = gl.getUniformLocation(meshProg, "uAspect");
-
-        gl.useProgram(lumProg);
-        gl.uniform1i(gl.getUniformLocation(lumProg, "uTex"), 0);
-        gl.useProgram(downProg);
-        gl.uniform1i(gl.getUniformLocation(downProg, "uTex"), 0);
-        const uDownTexel = gl.getUniformLocation(downProg, "uTexel");
-        gl.useProgram(upProg);
-        gl.uniform1i(gl.getUniformLocation(upProg, "uTex"), 0);
-        gl.uniform1i(gl.getUniformLocation(upProg, "uSupport"), 1);
-        const uUpTexel = gl.getUniformLocation(upProg, "uTexel");
-        gl.useProgram(compProg);
-        gl.uniform1i(gl.getUniformLocation(compProg, "uScene"), 0);
-        gl.uniform1i(gl.getUniformLocation(compProg, "uBloom"), 1);
+        let uRot: WebGLUniformLocation | null = null;
+        let uScale: WebGLUniformLocation | null = null;
+        let uOffset: WebGLUniformLocation | null = null;
+        let uAspect: WebGLUniformLocation | null = null;
+        let uDownTexel: WebGLUniformLocation | null = null;
+        let uUpTexel: WebGLUniformLocation | null = null;
 
         let msaaFb: WebGLFramebuffer | null = null;
         let msaaColor: WebGLRenderbuffer | null = null;
@@ -301,6 +256,7 @@ export default function AmberScene() {
         let upTargets: Target[] = [];
         let width = 0;
         let height = 0;
+        let contextLost = gl.isContextLost();
 
         const makeTarget = (w: number, h: number): Target => {
             const tex = gl.createTexture()!;
@@ -332,7 +288,88 @@ export default function AmberScene() {
             upTargets = [];
         };
 
+        const disposeResources = () => {
+            destroyTargets();
+            for (const b of buffers) gl.deleteBuffer(b);
+            if (meshVao) gl.deleteVertexArray(meshVao);
+            if (quadVao) gl.deleteVertexArray(quadVao);
+            if (meshProg) gl.deleteProgram(meshProg);
+            if (lumProg) gl.deleteProgram(lumProg);
+            if (downProg) gl.deleteProgram(downProg);
+            if (upProg) gl.deleteProgram(upProg);
+            if (compProg) gl.deleteProgram(compProg);
+            buffers = [];
+            meshVao = quadVao = null;
+            meshProg = lumProg = downProg = upProg = compProg = null;
+            width = height = 0;
+        };
+
+        const initResources = (): boolean => {
+            disposeResources();
+            const hasColorBufferFloat = Boolean(gl.getExtension("EXT_color_buffer_float"));
+            const hasHalfFloat =
+                hasColorBufferFloat || Boolean(gl.getExtension("EXT_color_buffer_half_float"));
+            internalFmt = hasHalfFloat ? gl.RGBA16F : gl.RGBA8;
+            texType = hasHalfFloat ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
+            const maxSamples = gl.getParameter(gl.MAX_SAMPLES) as number;
+            // Multisampled RGBA16F requires EXT_color_buffer_float in WebGL2
+            samples = hasColorBufferFloat || !hasHalfFloat ? Math.min(4, maxSamples || 0) : 0;
+
+            try {
+                meshProg = link(gl, MESH_VS, MESH_FS);
+                lumProg = link(gl, QUAD_VS, LUM_FS);
+                downProg = link(gl, QUAD_VS, DOWN_FS);
+                upProg = link(gl, QUAD_VS, UP_FS);
+                compProg = link(gl, QUAD_VS, COMP_FS);
+            } catch (err) {
+                setFailed(err instanceof Error ? err.message : "Shader compilation failed");
+                return false;
+            }
+
+            meshVao = gl.createVertexArray();
+            gl.bindVertexArray(meshVao);
+
+            const bindAttr = (loc: number, data: Uint8Array, size: number, type: number) => {
+                const buf = gl.createBuffer()!;
+                buffers.push(buf);
+                gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+                gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+                gl.enableVertexAttribArray(loc);
+                gl.vertexAttribPointer(loc, size, type, true, 0, 0);
+            };
+            bindAttr(0, mesh.pos, 3, gl.SHORT);
+            bindAttr(1, mesh.norm, 3, gl.BYTE);
+            bindAttr(2, mesh.v, 1, gl.UNSIGNED_BYTE);
+
+            const idxBuf = gl.createBuffer()!;
+            buffers.push(idxBuf);
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+            gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.idx, gl.STATIC_DRAW);
+
+            quadVao = gl.createVertexArray();
+
+            uRot = gl.getUniformLocation(meshProg, "uRot");
+            uScale = gl.getUniformLocation(meshProg, "uScale");
+            uOffset = gl.getUniformLocation(meshProg, "uOffset");
+            uAspect = gl.getUniformLocation(meshProg, "uAspect");
+
+            gl.useProgram(lumProg);
+            gl.uniform1i(gl.getUniformLocation(lumProg, "uTex"), 0);
+            gl.useProgram(downProg);
+            gl.uniform1i(gl.getUniformLocation(downProg, "uTex"), 0);
+            uDownTexel = gl.getUniformLocation(downProg, "uTexel");
+            gl.useProgram(upProg);
+            gl.uniform1i(gl.getUniformLocation(upProg, "uTex"), 0);
+            gl.uniform1i(gl.getUniformLocation(upProg, "uSupport"), 1);
+            uUpTexel = gl.getUniformLocation(upProg, "uTexel");
+            gl.useProgram(compProg);
+            gl.uniform1i(gl.getUniformLocation(compProg, "uScene"), 0);
+            gl.uniform1i(gl.getUniformLocation(compProg, "uBloom"), 1);
+            return true;
+        };
+
         const resize = () => {
+            if (contextLost || !meshProg) return;
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
             const w = Math.max(1, Math.round(canvas.clientWidth * dpr));
             const h = Math.max(1, Math.round(canvas.clientHeight * dpr));
@@ -373,18 +410,21 @@ export default function AmberScene() {
 
             lumTarget = makeTarget(w, h);
 
-            let mw = Math.max(1, w >> 1);
-            let mh = Math.max(1, h >> 1);
-            for (let i = 0; i < 6; i++) {
+            let mw = Math.max(1, Math.round(w / 2));
+            let mh = Math.max(1, Math.round(h / 2));
+            for (let i = 0; i < 8; i++) {
                 downTargets.push(makeTarget(mw, mh));
                 upTargets.push(makeTarget(mw, mh));
                 if (mw <= 2 && mh <= 2) break;
-                mw = Math.max(1, mw >> 1);
-                mh = Math.max(1, mh >> 1);
+                mw = Math.max(1, Math.round(mw / 2));
+                mh = Math.max(1, Math.round(mh / 2));
             }
         };
 
-        resize();
+        if (!contextLost) {
+            if (!initResources()) return;
+            resize();
+        }
         const ro = new ResizeObserver(resize);
         ro.observe(canvas);
 
@@ -397,7 +437,21 @@ export default function AmberScene() {
 
         const render = () => {
             rafId = 0;
-            if (!isVisible || !isDocVisible || !sceneTarget || !lumTarget || !msaaFb) return;
+            if (
+                contextLost ||
+                !isVisible ||
+                !isDocVisible ||
+                !sceneTarget ||
+                !lumTarget ||
+                !msaaFb ||
+                !meshProg ||
+                !lumProg ||
+                !downProg ||
+                !upProg ||
+                !compProg
+            ) {
+                return;
+            }
 
             rotY -= 0.01;
             frame++;
@@ -482,19 +536,54 @@ export default function AmberScene() {
         };
 
         const schedule = () => {
-            if (!rafId && isVisible && isDocVisible) {
+            if (!rafId && !contextLost && isVisible && isDocVisible && meshProg) {
                 rafId = requestAnimationFrame(render);
+            }
+        };
+
+        const cancelFrame = () => {
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = 0;
             }
         };
 
         const onVisChange = () => {
             isDocVisible = !document.hidden;
+            if (!isDocVisible) cancelFrame();
             schedule();
         };
         document.addEventListener("visibilitychange", onVisChange);
 
+        const onContextLost = (e: Event) => {
+            e.preventDefault();
+            contextLost = true;
+            cancelFrame();
+            msaaFb = msaaColor = msaaDepth = null;
+            sceneTarget = lumTarget = null;
+            downTargets = [];
+            upTargets = [];
+            buffers = [];
+            meshVao = quadVao = null;
+            meshProg = lumProg = downProg = upProg = compProg = null;
+            width = height = 0;
+        };
+
+        const onContextRestored = () => {
+            contextLost = false;
+            if (initResources()) {
+                resize();
+                schedule();
+            }
+        };
+
+        canvas.addEventListener("webglcontextlost", onContextLost);
+        canvas.addEventListener("webglcontextrestored", onContextRestored);
+
         const io = new IntersectionObserver((entries) => {
-            isVisible = entries[0]?.isIntersecting ?? true;
+            if (entries.length === 0) return;
+            isVisible = entries[entries.length - 1].isIntersecting;
+            if (!isVisible) cancelFrame();
             schedule();
         });
         io.observe(canvas);
@@ -502,19 +591,15 @@ export default function AmberScene() {
         schedule();
 
         return () => {
-            if (rafId) cancelAnimationFrame(rafId);
+            cancelFrame();
             ro.disconnect();
             io.disconnect();
             document.removeEventListener("visibilitychange", onVisChange);
-            destroyTargets();
-            for (const b of buffers) gl.deleteBuffer(b);
-            gl.deleteVertexArray(meshVao);
-            gl.deleteVertexArray(quadVao);
-            gl.deleteProgram(meshProg);
-            gl.deleteProgram(lumProg);
-            gl.deleteProgram(downProg);
-            gl.deleteProgram(upProg);
-            gl.deleteProgram(compProg);
+            canvas.removeEventListener("webglcontextlost", onContextLost);
+            canvas.removeEventListener("webglcontextrestored", onContextRestored);
+            if (!contextLost) {
+                disposeResources();
+            }
         };
     }, []);
 

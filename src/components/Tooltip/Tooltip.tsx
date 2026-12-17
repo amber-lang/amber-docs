@@ -72,6 +72,15 @@ export default function Tooltip({ children, content, placement = 'bottom', delay
 
     useEffect(() => clearTimer, [clearTimer])
 
+    useEffect(() => {
+        if (!pos) return
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') hide()
+        }
+        document.addEventListener('keydown', onKeyDown)
+        return () => document.removeEventListener('keydown', onKeyDown)
+    }, [pos, hide])
+
     return (
         <>
             <span

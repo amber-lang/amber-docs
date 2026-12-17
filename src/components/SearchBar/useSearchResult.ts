@@ -29,6 +29,7 @@ export function useSearchResult(version: string, query: string) {
         }
 
         const controller = new AbortController()
+        setResult([])
         setIsLoading(true)
         setError(null)
 
@@ -45,6 +46,7 @@ export function useSearchResult(version: string, query: string) {
             })
             .catch((err) => {
                 if (err?.name === 'AbortError') return
+                setResult([])
                 setError(err instanceof Error ? err : new Error(String(err)))
                 setIsLoading(false)
             })

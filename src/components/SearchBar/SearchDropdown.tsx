@@ -33,7 +33,7 @@ export function SearchDropdown({
                 position: 'fixed',
                 top,
                 left,
-                transform: placement === 'top' ? 'translateY(-100%)' : undefined,
+                transform: placement === 'top' ? 'translateY(-100%) translateZ(0)' : 'translateZ(0)',
                 width: isDocked ? 'min(400px, calc(100vw - 40px))' : 400,
                 zIndex: 1001
             }}
