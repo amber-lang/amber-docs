@@ -23,7 +23,7 @@ Arguments:
   [ARGS]...  Arguments passed to Amber script
 
 Options:
-      --target <TARGET>    Target shell to compile to (bash, zsh, ksh, bash3.2) [default: bash]
+      --target <TARGET>    Target shell to compile to (bash-4.3, bash-3.2, zsh, ksh)
       --no-proc <NO_PROC>  Disable a postprocessor
                            Available postprocessors: 'bshchk'
                            To select multiple, pass multiple times with different values
@@ -65,13 +65,27 @@ $ amber build input.ab output.sh
 
 You’ll notice that the compiled script is immediately callable; hence, there’s no need to add executable permissions using `chmod`, for instance. Amber grants the permission automatically.
 
-#### Target Shells (New in 0.6.0)
+### Shell Compatibility
 
-By default, Amber compiles to modern Bash. However, you can specify a different target shell using the `--target` flag. Supported targets are `bash` (default), `zsh`, `ksh`, and `bash3.2` (legacy Bash, default on macOS).
+Choose `--target` for the shell that will run the generated script. For example, if you build on Linux with Bash 5 and deploy to a Mac with Bash 3.2, use the legacy target.
 
 ```sh
-$ amber build --target zsh input.ab output.zsh
+amber build --target bash-3.2 input.ab output.sh
 ```
+
+| Interpreter | Amber target | Compatibility |
+| --- | --- | --- |
+| Bash 4.3 or later | `bash-4.3` (alias `bash`) | Supported |
+| Bash 3.2 through 4.2 | `bash-3.2` | Supported via the legacy target |
+| Zsh | `zsh` | Supported |
+| ksh93 | `ksh` | Limited support. Test your script with ksh93 before deploying. |
+| mksh | None | Unsupported. The `ksh` target uses features specific to ksh93. |
+| POSIX sh, dash, BusyBox ash | None | Unsupported. Generated code can use arrays and `[[ ... ]]`. |
+| Fish | None | Unsupported |
+
+Run the script directly with `./output.sh` to use its shebang. Running `sh output.sh` bypasses the shebang and can cause syntax errors.
+
+For the `ksh` target, the generated shebang uses the first `ksh` on your `PATH`. If that points to mksh, run `ksh93 output.sh` explicitly.
 
 ### Preventing Execution with Bash
 

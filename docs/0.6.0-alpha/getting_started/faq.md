@@ -39,19 +39,15 @@ For production workloads, we recommend using the latest stable release (e.g., `0
 
 ## Can I use Amber for system scripts?
 
-Yes. Amber is designed for exactly that purpose. It can replace many typical Bash one-liners and larger maintenance scripts, offering better readability, safety, and testability while still running on any POSIX-compatible system.
+Yes. Amber is designed for exactly that purpose. It can replace many typical Bash one-liners and larger maintenance scripts, offering better readability, safety, and testability on systems with a compatible shell.
 
 ## What shells does Amber support?
 
-Amber currently targets **Bash** (versions 3.2 through 5.3), **Zsh**, and **ksh**. We actively test across:
-- Linux (Bash 3.2-5.3, Zsh, Ksh)
-- macOS (Bash 3.2, Zsh)
+Amber can generate scripts for Bash 3.2 and later, Zsh, and ksh93. See [Shell Compatibility](getting_started/usage#shell-compatibility) for the corresponding `--target` values and limitations.
 
-You can specify the execution environment for your compiled script by using the `--target` CLI option, for example `amber run script.ab --target zsh`.
+## Can Amber compile to POSIX sh?
 
-## Can Amber compile to other shells like POSIX sh?
-
-While Amber currently supports Bash, Zsh, and Ksh out of the box, we are actively looking into generating strictly POSIX compliant `sh` scripts. Currently, Amber requires features from at least Bash 3.2, Zsh, or Ksh.
+No. Amber has no POSIX `sh` target. Run the generated script with the interpreter it was compiled for.
 
 ## Why not just use an LLM to write scripts?
 
