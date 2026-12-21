@@ -64,6 +64,34 @@ Logical operations can only be used on `Bool` data type. As opposed to C-like fa
 18 >= 12 and not false
 ```
 
+> WARNING: `and` and `or` do not short-circuit when their operands are function calls. Amber evaluates every call in the expression before combining the results, so the right-hand function runs even if the left-hand one already decides the outcome.
+
+```ab
+fun is_ready(): Bool {
+    return false
+}
+
+fun expensive_check(): Bool {
+    echo("Running expensive check...")
+    return true
+}
+
+// "Running expensive check..." is printed even though is_ready() is false
+if is_ready() and expensive_check() {
+    echo("Go")
+}
+```
+
+To run the second function only when needed, nest the conditions:
+
+```ab
+if is_ready() {
+    if expensive_check() {
+        echo("Go")
+    }
+}
+```
+
 ## Shorthand Operator
 
 The addition operator, along with any arithmetic operator combined with the `=` symbol, can be used to automatically update the value of an existing variable with the calculated result.
