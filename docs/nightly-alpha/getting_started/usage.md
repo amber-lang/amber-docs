@@ -92,7 +92,9 @@ amber build --target bash-3.2 input.ab output.sh
 
 Run the script directly with `./output.sh` to use its shebang. Running `sh output.sh` bypasses the shebang and can cause syntax errors.
 
-For the `ksh` target, the generated shebang uses the first `ksh` on your `PATH`. If that points to mksh, run `ksh93 output.sh` explicitly.
+Setting `AMBER_HEADER` replaces the default header, including its shebang. For direct execution, ensure your custom header specifies a shebang compatible with the selected target, including `ksh` or `zsh`.
+
+For the `ksh` target, the default generated shebang uses the first `ksh` on your `PATH`. If that points to mksh, run `ksh93 output.sh` explicitly.
 
 ### Preventing Execution with Bash
 
@@ -241,6 +243,9 @@ Amber allows you to customize the header and footer of compiled scripts using en
 - `{{ version }}` - Amber compiler version
 
 **Example custom header (`custom_header.sh`):**
+
+This header uses a Bash shebang; choose a compatible shebang for other targets.
+
 ```bash
 #!/usr/bin/env bash
 # Custom header for production scripts
