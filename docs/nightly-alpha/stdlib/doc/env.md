@@ -534,8 +534,8 @@ printf("%s\n", [styled("Warning!", 1, "white", "yellow")])
 | black | 30 | 40 |
 | red | 31 | 41 |
 | green | 32 | 42 |
-| yellow | 33 | 43 |
-| orange | 93 | 103 |
+| yellow | 93 | 103 |
+| orange | 33 | 43 |
 | blue | 34 | 44 |
 | purple | 35 | 45 |
 | cyan | 36 | 46 |

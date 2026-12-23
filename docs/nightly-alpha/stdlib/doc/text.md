@@ -515,6 +515,7 @@ If the value is not found, the function returns -1.
 import { text_find } from "std/text"
 
 text_find("abba", "b") // Outputs 1
+text_find("hello world", "world") // Outputs 6
 ```
 
 ## `trim`
