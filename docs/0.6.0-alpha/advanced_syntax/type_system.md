@@ -208,4 +208,4 @@ fun analyze(value: Int | Text | Bool) {
 
 ---
 
-For more information on related topics, see [Union Types](/advanced_syntax/union_types), [Data Types](/reference/data_types), and [Functions](/reference/functions).
+For more information on related topics, see [Union Types](/advanced_syntax/union_types), [Data Types](/basic_syntax/data_types), and [Functions](/basic_syntax/functions).

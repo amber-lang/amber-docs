@@ -24,7 +24,7 @@ fun move_to_bin(download_url, binary) {
         exit(1)
     }
     
-    mv binary "/usr/local/bin" failed {
+    mv(binary, "/usr/local/bin") failed {
         echo("Move {binary} to /usr/local/bin failed!")
         exit(1)
     }
@@ -42,11 +42,11 @@ fun download_to_bin(download_url, binary, packed_file) {
     }
     
     trust {
-        if text_contains("tar.gz", packed_file) {
+        if text_contains(packed_file, "tar.gz") {
             $ tar -zxvf "./{packed_file}" -C ./ > /dev/null 2>&1 $
-            trust mv "./{binary}" "/usr/local/bin"
+            trust mv("./{binary}", "/usr/local/bin")
         } else {
-            $ gunzip -c - > "/usr/local/bin/{binary}" $
+            $ gunzip -c "./{packed_file}" > "/usr/local/bin/{binary}" $
         }
         $ rm "./{packed_file}" $
     }
@@ -57,39 +57,41 @@ fun download_to_bin(download_url, binary, packed_file) {
     }
 }
 
-cd("/tmp")
+main {
+    cd("/tmp")?
 
-echo("Install Typos LSP")
-download_to_bin(get_download_path("tekumara/typos-lsp", 6), "typos-lsp", "typos.tar.gz")
+    echo("Install Typos LSP")
+    download_to_bin(get_download_path("tekumara/typos-lsp", 6), "typos-lsp", "typos.tar.gz")
 
-echo("Install Rust LSP")
-download_to_bin("https://github.com/rust-lang/rust-analyzer/releases/latest/download/rust-analyzer-x86_64-unknown-linux-gnu.gz", "rust-analyzer", "rust-analyzer-x86_64-unknown-linux-gnu.gz")
+    echo("Install Rust LSP")
+    download_to_bin("https://github.com/rust-lang/rust-analyzer/releases/latest/download/rust-analyzer-x86_64-unknown-linux-gnu.gz", "rust-analyzer", "rust-analyzer-x86_64-unknown-linux-gnu.gz")
 
-echo("Install Lua LSP")
-if not dir_exists("/opt/lua-language-server") {
-    cd("/opt/")
-    trust $ git clone https://github.com/LuaLS/lua-language-server $
-} else {
-    cd "/opt/lua-language-server"
-}
-silent trust {
-    cd "lua-language-server"
-    $ git pull $
-    $ ./make.sh $
-}
-symlink_create("/opt/lua-language-server/bin/lua-language-server", "/usr/local/bin/lua-language-server") failed {
-    echo("Failed to create symlink for lua-language-server")
-    exit(1)
-}
+    echo("Install Lua LSP")
+    if not dir_exists("/opt/lua-language-server") {
+        cd("/opt/")?
+        trust $ git clone https://github.com/LuaLS/lua-language-server $
+    } else {
+        cd("/opt/lua-language-server")?
+    }
+    silent trust {
+        cd("lua-language-server")
+        $ git pull $
+        $ ./make.sh $
+    }
+    symlink_create("/opt/lua-language-server/bin/lua-language-server", "/usr/local/bin/lua-language-server") failed {
+        echo("Failed to create symlink for lua-language-server")
+        exit(1)
+    }
 
-cd "/tmp"
+    cd("/tmp")?
 
-let npm_lsp = ["vscode-langservers-extracted", "@tailwindcss/language-server", "@olrtg/emmet-language-server", "intelephense", "bash-language-server"]
-let npm_lsp_name = ["CSS, HTML, JSON LSP", "Tailwind LSP", "Emmet LSP", "Intelephense LSP", "Bash LSP"]
-for index, lsp in npm_lsp {
-    echo("Install {npm_lsp_name[index]}")
-    $ npm i -g "{lsp}" $ failed(code) {
-        echo("Error! Exit code: {code}")
+    let npm_lsp = ["vscode-langservers-extracted", "@tailwindcss/language-server", "@olrtg/emmet-language-server", "intelephense", "bash-language-server"]
+    let npm_lsp_name = ["CSS, HTML, JSON LSP", "Tailwind LSP", "Emmet LSP", "Intelephense LSP", "Bash LSP"]
+    for index, lsp in npm_lsp {
+        echo("Install {npm_lsp_name[index]}")
+        $ npm i -g "{lsp}" $ failed(code) {
+            echo("Error! Exit code: {code}")
+        }
     }
 }
 ```

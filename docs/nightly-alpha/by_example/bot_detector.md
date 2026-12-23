@@ -60,7 +60,7 @@ main (args) {
             grep -v "{server_ip}" | \
             head -n 20 $
 
-        for line in lines(ip_log) {
+        for line in split_lines(ip_log) {
             let parts = split(line, " ")
             let count = parse_int(parts[0])?
             // Skip IP addresses that sent less than 1000 requests.
