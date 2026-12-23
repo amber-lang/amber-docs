@@ -41,15 +41,23 @@ fun download_to_bin(download_url, binary, packed_file) {
         exit(1)
     }
     
-    trust {
-        if text_contains(packed_file, "tar.gz") {
-            $ tar -zxvf "./{packed_file}" -C ./ > /dev/null 2>&1 $
-            trust mv("./{binary}", "/usr/local/bin")
-        } else {
-            $ gunzip -c "./{packed_file}" > "/usr/local/bin/{binary}" $
+    if text_contains(packed_file, "tar.gz") {
+        $ tar -zxvf "./{packed_file}" -C ./ > /dev/null 2>&1 $ failed {
+            echo("Failed to extract {packed_file}")
+            exit(1)
         }
-        $ rm "./{packed_file}" $
+    } else {
+        $ gunzip -c "./{packed_file}" > "./{binary}" $ failed {
+            echo("Failed to extract {packed_file}")
+            exit(1)
+        }
     }
+
+    mv("./{binary}", "/usr/local/bin") failed {
+        echo("Move {binary} to /usr/local/bin failed!")
+        exit(1)
+    }
+    trust $ rm "./{packed_file}" $
     
     file_chmod("/usr/local/bin/{binary}", "+x") failed {
         echo("Failed to make {binary} executable")
@@ -68,13 +76,10 @@ main {
 
     echo("Install Lua LSP")
     if not dir_exists("/opt/lua-language-server") {
-        cd("/opt/")?
-        trust $ git clone https://github.com/LuaLS/lua-language-server $
-    } else {
-        cd("/opt/lua-language-server")?
+        $ git clone https://github.com/LuaLS/lua-language-server /opt/lua-language-server $?
     }
+    cd("/opt/lua-language-server")?
     silent trust {
-        cd("lua-language-server")
         $ git pull $
         $ ./make.sh $
     }
