@@ -60,20 +60,20 @@ main (args) {
             grep -v "{server_ip}" | \
             head -n 20 $
 
-        for line in lines(ip_log) {
+        for line in split_lines(ip_log) {
             let parts = split(line, " ")
             let count = parse_int(parts[0])?
-            // Skip IP addresses that sent less than 1000 requests.
-            if count < 1000 {
+            // Skip IP addresses that sent 1000 requests or less.
+            if count <= 1000 {
                 continue
             }
 
             let ip = parts[1]
-            trust $ grep "{ip}" /etc/ipblocklist.txt $ succeeded {
+            trust $ grep -Fx "{ip}" /etc/ipblocklist.txt $ succeeded {
                 echo("IP address {ip} is already blocked.")
                 continue
             }
-            trust $ grep "{ip}" /etc/ipexcludedlist.txt $ succeeded {
+            trust $ grep -Fx "{ip}" /etc/ipexcludedlist.txt $ succeeded {
                 echo("IP address {ip} is allow-listed and will not be blocked.")
                 continue
             }
