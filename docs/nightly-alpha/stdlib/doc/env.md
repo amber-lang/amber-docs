@@ -10,6 +10,8 @@ Returns a text as bold.
 ```ab
 import { bold } from "std/env"
 
+import { printf } from "std/env"
+
 printf("%s\n", [bold("Important message")])
 ```
 
@@ -117,7 +119,9 @@ Sets a constant inside the shell session. Note that `true` is saved as int (`1`)
 ```ab
 import { env_const_set } from "std/env"
 
-env_const_set("API_KEY", "secret123")
+main {
+    env_const_set("API_KEY", "secret123")?
+}
 ```
 
 ## `env_file_load`
@@ -132,7 +136,15 @@ Loads the env file in the environment
 ```ab
 import { env_file_load } from "std/env"
 
-env_file_load(".env")?
+main {
+    env_file_load(".env")?
+}
+```
+
+## `env_unquote`
+
+```ab
+fun env_unquote(value: Text): Text 
 ```
 
 ## `env_var_get`
@@ -147,7 +159,9 @@ Gets a variable or constant inside the shell session.
 ```ab
 import { env_var_get } from "std/env"
 
-const debug = env_var_get("DEBUG")
+main {
+    const debug = env_var_get("DEBUG")?
+}
 ```
 
 ## `env_var_load`
@@ -162,7 +176,9 @@ Retrieves the value of an environment variable from the file.
 ```ab
 import { env_var_load } from "std/env"
 
-const value = env_var_load("MY_VAR", ".env.local")
+main {
+    const value = env_var_load("MY_VAR", ".env.local")?
+}
 ```
 
 ## `env_var_set`
@@ -177,9 +193,11 @@ Sets a variable inside the shell session. Note that `true` is saved as int (`1`)
 ```ab
 import { env_var_set } from "std/env"
 
-env_var_set("STATUS", "succeeded")
-env_var_set("COUNT", 100)
-env_var_set("DEBUG", true) // saved as int (`1`)
+main {
+    env_var_set("STATUS", "succeeded")?
+    env_var_set("COUNT", 100)?
+    env_var_set("DEBUG", true)? // saved as int (`1`)
+}
 ```
 
 ## `env_var_test`
@@ -211,7 +229,9 @@ Removes a variable inside the shell session.
 ```ab
 import { env_var_unset } from "std/env"
 
-env_var_unset("TEMP_VAR")
+main {
+    env_var_unset("TEMP_VAR")?
+}
 ```
 
 ## `escaped`
@@ -225,6 +245,8 @@ Escapes the text to be used with `printf`.
 ### Usage
 ```ab
 import { escaped } from "std/env"
+
+import { printf } from "std/env"
 
 printf("%s\n", [escaped("100% done\\n")])
 ```
@@ -341,6 +363,8 @@ Returns a text as italic.
 ```ab
 import { italic } from "std/env"
 
+import { printf } from "std/env"
+
 printf("%s\n", [italic("Emphasized text")])
 ```
 
@@ -356,9 +380,11 @@ Sends a signal to a process by PID.
 ```ab
 import { kill } from "std/env"
 
-kill(1234)?                  // Send SIGTERM (default)
-kill(1234, "SIGKILL")?       // Send SIGKILL
-kill(1234, "9")?             // Send signal 9 (SIGKILL)
+main {
+    kill(1234)?                  // Send SIGTERM (default)
+    kill(1234, "SIGKILL")?       // Send SIGKILL
+    kill(1234, "9")?             // Send signal 9 (SIGKILL)
+}
 ```
 
 ## `mount`
@@ -373,8 +399,10 @@ Mounts a filesystem. Requires root privileges.
 ```ab
 import { mount } from "std/env"
 
-mount("/dev/sda1", "/mnt/disk")?
-mount("/root", "/test", "bind,ro")? // mount /root to /test directory with read-only permission
+main {
+    mount("/dev/sda1", "/mnt/disk")?
+    mount("/root", "/test", "bind,ro")? // mount /root to /test directory with read-only permission
+}
 ```
 
 ## `pgrep`
@@ -422,7 +450,9 @@ Kills processes by name pattern.
 ```ab
 import { pkill } from "std/env"
 
-pkill("nginx")?
+main {
+    pkill("nginx")?
+}
 ```
 
 ## `pkill_exact`
@@ -437,7 +467,9 @@ Kills processes by exact name.
 ```ab
 import { pkill_exact } from "std/env"
 
-pkill_exact("nginx")?
+main {
+    pkill_exact("nginx")?
+}
 ```
 
 ## `pkill_force`
@@ -452,7 +484,9 @@ Forcefully kills processes by name pattern (SIGKILL).
 ```ab
 import { pkill_force } from "std/env"
 
-pkill_force("nginx")?
+main {
+    pkill_force("nginx")?
+}
 ```
 
 ## `printf`
@@ -482,8 +516,10 @@ Disables shopt or set option.
 ```ab
 import { shopt_disable } from "std/env"
 
-shopt_disable("dotglob")? // Hides files starting with "." during filename expansion
-shopt_disable("noglob", true)? // Enables filename expansion (globbing)
+main {
+    shopt_disable("dotglob")? // Hides files starting with "." during filename expansion
+    shopt_disable("noglob", true)? // Enables filename expansion (globbing)
+}
 ```
 For all available options, see:
 - [bash options](https://www.gnu.org/software/bash/manual/html_node/The-Shopt-Builtin.html)
@@ -503,8 +539,10 @@ Enables shopt or set option.
 ```ab
 import { shopt_enable } from "std/env"
 
-shopt_enable("globstar")? // Enables star (*) expansion for filenames
-shopt_enable("noglob", true)? // Disables filename expansion (globbing). Note that this option doesn't properly work in a limited environment, e.g. GitHub Actions
+main {
+    shopt_enable("globstar")? // Enables star (*) expansion for filenames
+    shopt_enable("noglob", true)? // Disables filename expansion (globbing). Note that this option doesn't properly work in a limited environment, e.g. GitHub Actions
+}
 ```
 For all available options, see:
 - [bash options](https://www.gnu.org/software/bash/manual/html_node/The-Shopt-Builtin.html)
@@ -523,6 +561,8 @@ Prepares a text with formatting options for `printf`.
 ### Usage
 ```ab
 import { styled } from "std/env"
+
+import { printf } from "std/env"
 
 printf("%s\n", [styled("Error!", 1, 31, 40)])
 printf("%s\n", [styled("Warning!", 1, "white", "yellow")])
@@ -556,7 +596,9 @@ Unmounts a filesystem. Requires root privileges.
 ```ab
 import { umount } from "std/env"
 
-umount("/mnt/disk")?
+main {
+    umount("/mnt/disk")?
+}
 ```
 
 ## `umount_force`
@@ -571,7 +613,9 @@ Force unmounts a filesystem. Requires root privileges.
 ```ab
 import { umount_force } from "std/env"
 
-umount_force("/mnt/disk")?
+main {
+    umount_force("/mnt/disk")?
+}
 ```
 
 ## `uname_all`
@@ -697,6 +741,8 @@ Returns a text as underlined.
 ### Usage
 ```ab
 import { underlined } from "std/env"
+
+import { printf } from "std/env"
 
 printf("%s\n", [underlined("Underlined text")])
 ```

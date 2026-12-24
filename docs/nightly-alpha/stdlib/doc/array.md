@@ -26,10 +26,12 @@ index is negative or beyond the end, the function fails.
 ```ab
 import { array_extract_at } from "std/array"
 
-let array = [1, 2, 3]
-let element = array_extract_at(array, 1)
-echo element // Outputs 2
-echo(array) // Outputs [1, 3]
+main {
+    let array = [1, 2, 3]
+    const element = array_extract_at(array, 1)?
+    echo(element) // Outputs 2
+    echo(array) // Outputs [1, 3]
+}
 ```
 
 ## `array_filled`
@@ -63,7 +65,7 @@ If the value is not found, the function returns -1.
 ```ab
 import { array_find } from "std/array"
 
-array_find([1, 2, 3], 2) // Outputs 2
+echo(array_find([1, 2, 3], 2)) // Outputs 1
 ```
 
 ## `array_find_all`
@@ -78,7 +80,7 @@ Searches for a value in an array and returns an array with the index of the vari
 ```ab
 import { array_find_all } from "std/array"
 
-array_find_all([1, 2, 3, 2], 2) // Outputs [1, 3]
+echo(array_find_all([1, 2, 3, 2], 2)) // Outputs [1, 3]
 ```
 
 ## `array_first`
@@ -94,7 +96,9 @@ fails.
 ```ab
 import { array_first } from "std/array"
 
-array_first([1, 2, 3]) // Outputs 1
+main {
+    echo(array_first([1, 2, 3])?) // Outputs 1
+}
 ```
 
 ## `array_last`
@@ -110,7 +114,9 @@ fails.
 ```ab
 import { array_last } from "std/array"
 
-array_last([1, 2, 3]) // Outputs 3
+main {
+    echo(array_last([1, 2, 3])?) // Outputs 3
+}
 ```
 
 ## `array_pop`
@@ -126,10 +132,12 @@ is empty, the function fails, and the array will be unchanged.
 ```ab
 import { array_pop } from "std/array"
 
-let array = [1, 2, 3]
-let element = array_pop(array)
-echo(element) // Outputs 3
-echo(array) // Outputs [1, 2]
+main {
+    let array = [1, 2, 3]
+    const element = array_pop(array)?
+    echo(element) // Outputs 3
+    echo(array) // Outputs [1, 2]
+}
 ```
 
 ## `array_remove_at`
@@ -178,10 +186,12 @@ is empty, the function fails, and the array will be unchanged.
 ```ab
 import { array_shift } from "std/array"
 
-let array = [1, 2, 3]
-let element = array_shift(array)
-echo(element) // Outputs 1
-echo(array) // Outputs [2, 3]
+main {
+    let array = [1, 2, 3]
+    const element = array_shift(array)?
+    echo(element) // Outputs 1
+    echo(array) // Outputs [2, 3]
+}
 ```
 
 ## `sort`
@@ -219,6 +229,6 @@ this only applies to text arrays.
 ```ab
 import { sorted } from "std/array"
 
-echo(sorted([-3,15,7,2], true)) // Outputs [-3, 2, 7, 15]
+echo(sorted([-3,15,7,2])) // Outputs [-3, 2, 7, 15]
 ```
 

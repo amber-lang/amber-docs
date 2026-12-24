@@ -35,6 +35,8 @@ If none of the tools are available, the function fails.
 ```ab
 import { file_download } from "std/http"
 
-file_download("https://example.com/file.zip", "/tmp/file.zip")
+main {
+    file_download("https://example.com/file.zip", "/tmp/file.zip")?
+}
 ```
 

@@ -9,8 +9,10 @@ Asserts that a boolean condition is true. Fails the test with exit code `1` if f
 ```ab
 import { assert } from "std/test"
 
-let user_age = 18
-assert(user_age >= 18)
+test "adult can enter" {
+    const user_age = 18
+    assert(user_age >= 18)?
+}
 ```
 
 ## `assert_eq`
@@ -24,9 +26,11 @@ Asserts that two values are equal. Fails the test with exit code `1` if they are
 ```ab
 import { assert_eq } from "std/test"
 
-let expected = [1, 2, 3]
-let actual = [1, 2, 3]
-assert_eq(expected, actual)
+test "arrays are equal" {
+    const expected = [1, 2, 3]
+    const actual = [1, 2, 3]
+    assert_eq(expected, actual)?
+}
 ```
 
 ## `refute`
@@ -40,7 +44,9 @@ Asserts that a boolean condition is false. Fails the test with exit code `1` if 
 ```ab
 import { refute } from "std/test"
 
-let user_age = 17
-refute(user_age >= 18)
+test "minor cannot enter" {
+    const user_age = 17
+    refute(user_age >= 18)?
+}
 ```
 
