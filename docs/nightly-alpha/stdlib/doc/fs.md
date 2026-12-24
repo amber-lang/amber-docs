@@ -10,7 +10,9 @@ Creates a directory with all parent directories as required.
 ```ab
 import { dir_create } from "std/fs"
 
-dir_create("/tmp/my/nested/directory")
+main {
+    dir_create("/tmp/my/nested/directory")?
+}
 ```
 
 ## `dir_exists`
@@ -44,7 +46,9 @@ Doesn't check if the file exists.
 ```ab
 import { file_append } from "std/fs"
 
-file_append("log.txt", "New log entry")
+main {
+    file_append("log.txt", "New log entry")?
+}
 ```
 
 ## `file_chmod`
@@ -61,7 +65,9 @@ If the file doesn't exist, it fails and prints a message.
 ```ab
 import { file_chmod } from "std/fs"
 
-file_chmod("script.sh", "755")
+main {
+    file_chmod("script.sh", "755")?
+}
 ```
 
 ## `file_chown`
@@ -78,7 +84,9 @@ If the file doesn't exist, it fails and prints a message.
 ```ab
 import { file_chown } from "std/fs"
 
-file_chown("/var/www/html", "www-data")
+main {
+    file_chown("/var/www/html", "www-data")?
+}
 ```
 
 ## `file_compress`
@@ -94,8 +102,10 @@ Note: Not all supported methods support multiple files/directories
 ```ab
 import { file_compress } from "std/fs"
 
-file_compress(["main.ab", "src"], "amber.tar.gz")?
-file_compress(["amber"], "amber.gz")?
+main {
+    file_compress(["main.ab", "src"], "amber.tar.gz")?
+    file_compress(["amber"], "amber.gz")?
+}
 ```
 
 ## `file_exists`
@@ -129,7 +139,9 @@ Note: Not all the commands supports the output folder path
 ```ab
 import { file_extract } from "std/fs"
 
-file_extract("archive.tar.gz", "/tmp/extracted")
+main {
+    file_extract("archive.tar.gz", "/tmp/extracted")?
+}
 ```
 
 ## `file_glob`
@@ -179,7 +191,9 @@ Gets file contents from a path.
 ```ab
 import { file_read } from "std/fs"
 
-let content = file_read("data.txt")
+main {
+    const content = file_read("data.txt")?
+}
 ```
 
 ## `file_write`
@@ -195,7 +209,9 @@ Doesn't check if the file exist
 ```ab
 import { file_write } from "std/fs"
 
-file_write("output.txt", "Hello, World!")
+main {
+    file_write("output.txt", "Hello, World!")?
+}
 ```
 
 ## `is_mac_os_mktemp`
@@ -222,7 +238,9 @@ If the file doesn't exist, it fails and prints a message.
 ```ab
 import { symlink_create } from "std/fs"
 
-symlink_create("/usr/bin/python3", "/usr/local/bin/python")
+main {
+    symlink_create("/usr/bin/python3", "/usr/local/bin/python")?
+}
 ```
 
 ## `temp_dir_create`
@@ -238,7 +256,9 @@ Please note this does not respect _CS_DARWIN_USER_TEMP_DIR environment variable.
 ```ab
 import { temp_dir_create } from "std/fs"
 
-let temp = temp_dir_create("myapp.XXXXXX", true, false)
+main {
+    const temp = temp_dir_create("myapp.XXXXXX", true, false)?
+}
 ```
 
 ## `temp_dirs_cleanup`

@@ -4,7 +4,7 @@
 pub fun date_add(date: Int, amount: Int, unit: Text): Int? 
 ```
 
-Adds a value to a date passed in the unix epoch format in milliseconds.
+Adds a value to a date passed in the unix epoch format in seconds.
 Example : `date_add(date, 3, "days")`
 
 Available units:
@@ -19,8 +19,10 @@ Available units:
 ```ab
 import { date_add } from "std/date"
 
-let date = date_now() // Example value: 1678887000
-let new_date = date_add(date, 5, "hours") // Example value: 1678890600
+main {
+    const date = 1678890600
+    echo(date_add(date, 5, "hours")?) // Outputs: 1678908600
+}
 ```
 
 ## `date_format_posix`
@@ -55,8 +57,10 @@ Format includes the following patterns:
 ```ab
 import { date_format_posix } from "std/date"
 
-let date = date_now() // Example value: 1678887000
-echo(date_format_posix(date)) // Outputs: 2023-03-15 14:30:00
+main {
+    const date = 1678890600
+    echo(date_format_posix(date, "%F %T", true)?) // Outputs: 2023-03-15 14:30:00
+}
 ```
 
 ## `date_from_posix`
@@ -73,8 +77,10 @@ For more info about format type "man date" on your shell or go to <https://www.g
 ```ab
 import { date_from_posix } from "std/date"
 
-let date = "2023-03-15 14:30:00"
-echo(date_from_posix(date)) // Output: 1678887000
+main {
+    const date = "2023-03-15 14:30:00"
+    echo(date_from_posix(date, "%F %T", true)?) // Outputs: 1678890600
+}
 ```
 
 ## `date_now`
@@ -98,7 +104,7 @@ let date = date_now() // Example value: 1678887000
 pub fun date_sub(date: Int, amount: Int, unit: Text): Int? 
 ```
 
-Subtracts a value from a date passed in the unix epoch format in milliseconds.
+Subtracts a value from a date passed in the unix epoch format in seconds.
 Example : `date_sub(date, 5, "hours")`
 
 Available units:
@@ -113,7 +119,9 @@ Available units:
 ```ab
 import { date_sub } from "std/date"
 
-let date = date_now() // Example value: 1678887000
-let new_date = date_sub(date, 5, "hours") // Example value: 1678882200
+main {
+    const date = 1678890600
+    echo(date_sub(date, 5, "hours")?) // Outputs: 1678872600
+}
 ```
 

@@ -92,9 +92,7 @@ Pads `text` with the specified `pad` character to the center within the desired 
 ```ab
 import { cpad } from "std/text"
 
-let padded: Text
-
-padded = cpad("42", "0", 5)
+let padded = cpad("42", "0", 5)
 echo(padded) // "04200"
 
 padded = cpad("42", "0", 6)
@@ -200,7 +198,7 @@ Checks if an array value (with regular expression) is in the text.
 ```ab
 import { match_regex_any } from "std/text"
 
-if match_regex_any("test123", ["[a-z]+", "[0-9]+"]) {
+if match_regex_any("test123", ["[a-z]", "[0-9]"]) {
     echo("Matches at least one pattern!")
 }
 ```
@@ -217,8 +215,10 @@ Attempts to parse a given text into an `Int` number.
 ```ab
 import { parse_int } from "std/text"
 
-const num = parse_int("42")?
-echo(num) // 42
+main {
+    const num = parse_int("42")?
+    echo(num) // 42
+}
 ```
 
 ## `parse_num`
@@ -233,8 +233,10 @@ Attempts to parse a given text into a `Num` number.
 ```ab
 import { parse_num } from "std/text"
 
-const num = parse_num("3.14")?
-echo(num) // 3.14
+main {
+    const num = parse_num("3.14")?
+    echo(num) // 3.14
+}
 ```
 
 ## `replace`
@@ -412,8 +414,8 @@ Splits a `text` into an array of substrings based on newline characters.
 ```ab
 import { split_lines } from "std/text"
 
-const lines = split_lines("line1\nline2\nline3")
-echo(lines[0]) // "line1"
+const text_lines = split_lines("line1\nline2\nline3")
+echo(text_lines[0]) // "line1"
 ```
 
 ## `split_words`
@@ -514,8 +516,8 @@ If the value is not found, the function returns -1.
 ```ab
 import { text_find } from "std/text"
 
-text_find("abba", "b") // Outputs 1
-text_find("hello world", "world") // Outputs 6
+echo(text_find("abba", "b")) // Outputs 1
+echo(text_find("hello world", "world")) // Outputs 6
 ```
 
 ## `trim`
@@ -581,7 +583,7 @@ import { uniq_lines } from "std/text"
 let result = uniq_lines("foo\nfoo\nbar\nbar\nbaz")
 echo(result) // "foo\nbar\nbaz"
 
-let result = uniq_lines("foo\nbar\nfoo\nbaz\nbar", true) // Removes all duplicate lines from text (not just consecutive)
+result = uniq_lines("foo\nbar\nfoo\nbaz\nbar", true) // Removes all duplicate lines from text (not just consecutive)
 echo(result) // "foo\nbar\nbaz"
 ```
 
