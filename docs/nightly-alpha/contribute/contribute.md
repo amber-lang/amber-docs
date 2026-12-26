@@ -62,6 +62,19 @@ AMBER_DEBUG_TIME=true cargo run -- run <file.ab>
 sudo cargo flamegraph -- <file.ab> <file.sh>
 ```
 
+#### Building for WebAssembly
+
+The compiler can also be built as a WebAssembly module, for example to compile Amber code on a website:
+
+```bash
+rustup target add wasm32-wasip1
+cargo build --release --target wasm32-wasip1
+```
+
+The module is written to `target/wasm32-wasip1/release/amber.wasm`. It needs a WASI runtime, such as [Wasmtime](https://wasmtime.dev/), the `node:wasi` module of Node.js, or a WASI shim in a browser. Pass the arguments `build - -` to read the code from the standard input and write the compiled script to the standard output.
+
+The module only compiles code. Commands that start a shell, such as `run`, `eval` and `test`, do not work in it.
+
 #### Running Tests
 
 Tests modules can be found in [`src/tests`](https://github.com/amber-lang/amber/tree/main/src/tests). Modules like [`erroring.rs`](https://github.com/amber-lang/amber/blob/main/src/tests/erroring.rs), [`stdlib.rs`](https://github.com/amber-lang/amber/blob/main/src/tests/stdlib.rs) and [`validity.rs`](https://github.com/amber-lang/amber/blob/main/src/tests/validity.rs) load test scenarios from directories `src/tests/erroring/`, `src/tests/stdlib/` and `src/tests/validity/` respectively.
