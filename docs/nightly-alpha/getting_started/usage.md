@@ -96,6 +96,24 @@ Setting `AMBER_HEADER` replaces the default header, including its shebang. For d
 
 For the `ksh` target, the default generated shebang uses the first `ksh` on your `PATH`. If that points to mksh, run `ksh93 output.sh` explicitly.
 
+### Debugging a Script
+
+With the `--debug` option the script prints each command to the standard error before it runs. This shows where a script stops and which values it uses:
+
+```sh
+$ amber run --debug hello.ab
++ echo 'Hello world!'
+Hello world!
+```
+
+The option also works with `amber build`. It adds `set -x` to the compiled script.
+
+```sh
+$ amber build --debug hello.ab hello.sh
+```
+
+> WARNING: The printed commands contain the values of variables, including passwords and tokens. With the `ksh` target, commands inside of functions are not printed.
+
 ### Preventing Execution with Bash
 
 If you write an Amber script with a shebang pointing to `amber`, there is a risk that someone might accidentally execute it with `bash` instead. To prevent this, you can add a check at the top of your script using the following technique:
