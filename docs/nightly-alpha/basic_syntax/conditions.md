@@ -1,6 +1,7 @@
-There are three ways to perform conditional logic:
+There are four ways to perform conditional logic:
 - **If Statement** - This is a regular if statement that can be used anywhere
 - **If Chain** - This is _syntactical sugar_ for pesky if-else chained together.
+- **Match** - This compares one value with several patterns.
 - **Ternary Expression** - This is a way to represent conditional logic within an expression.
 
 ## If Statement
@@ -78,6 +79,41 @@ if drink == "water" {
 ```
 
 The if-chain offers a cleaner, more concise, and readable way to handle multiple conditions.
+
+## Match
+
+When every condition compares the same value, `match` is shorter than an if-chain. It runs the first branch that has a pattern equal to the value:
+
+```ab
+match drink {
+    "water" {
+        echo("Have a natural, mineralized water")
+    }
+    "cola", "lemonade" {
+        echo("Here is your fresh {drink}")
+    }
+    else {
+        echo("Sorry, we have none of that")
+    }
+}
+
+// Compact alternative:
+
+match drink {
+    "water": echo("Have a natural, mineralized water")
+    "cola", "lemonade": echo("Here is your fresh {drink}")
+    else: echo("Sorry, we have none of that")
+}
+```
+
+Separate patterns with a comma to share one branch between them. The `else` branch is optional and has to be the last one. Without it, nothing happens when no pattern matches.
+
+> DETAILS: Rules for values and patterns:
+- The value can be of type `Text`, `Int` or `Bool`, and each pattern has to be of the same type.
+- A pattern is a literal or a variable. To compare with the result of a command or a function, store it in a variable first.
+- Patterns are compared literally. The pattern `"*"` matches only a star, not any text.
+
+Amber compiles `match` to a `case` statement, so the value is evaluated only once.
 
 ## Ternary Expression {#then}
 

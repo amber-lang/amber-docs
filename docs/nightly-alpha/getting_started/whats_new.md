@@ -69,6 +69,20 @@ let [key1, key2, key3] = arr
 echo("{key1} {key2} {key3}") // 1 2 3
 ```
 
+# Match statement
+
+The new `match` statement compares one value with several patterns:
+
+```ab
+match action {
+    "start": echo("Starting")
+    "stop", "halt": echo("Stopping")
+    else: echo("Unknown action")
+}
+```
+
+Read more in [Conditions](/basic_syntax/conditions#match). `match` is now a reserved word, so a variable or a function with this name has to be renamed.
+
 # Standard library improvements
 
 > WARNING: Brief description of new changes TBD when releasing
