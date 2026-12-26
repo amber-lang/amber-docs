@@ -25,6 +25,8 @@ test "can multiply numbers" {
 }
 ```
 
+Each test runs in its own temporary directory, so the files that it creates are removed at the end.
+
 You can also name your tests for better readability and filter them by name or filename using CLI arguments. Read more in the [Testing Guide](testing).
 
 # Improved variable diagnostics
