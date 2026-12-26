@@ -49,6 +49,18 @@ mv("file.ab", "newdir")
 exit(1)
 ```
 
+# Exported functions
+
+Shell scripts can now call Amber functions by their names. Put `export` before `fun` and load the compiled script with `source`:
+
+```ab
+export fun greet(name: Text): Null {
+    echo("Hello {name}!")
+}
+```
+
+Read more in [Functions](/basic_syntax/functions#calling-functions-from-shell-scripts).
+
 # Array Type Resolution
 
 Amber now supports type inference for empty arrays `[]`. You can initialize an empty array without specifying its type immediately. The type will be resolved later based on how the array is used, such as in assignments, binary operations, or function calls.
