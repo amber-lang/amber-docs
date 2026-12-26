@@ -90,7 +90,7 @@ result=$(double 21)  # 42
 - Arguments have to be of type `Text`, `Int`, `Num` or `Bool` and cannot be references. A `Bool` is passed as `1` or `0`.
 - The returned value is printed. An array is printed with one element per line.
 - When the function fails, its exit code is passed to the shell. A missing argument gives the exit code `2`.
-- The name cannot be a reserved word or a builtin of the shell, such as `case` or `printf`.
+- The name cannot be a reserved word or a builtin of the shell, such as `case` or `printf`, or a command that the compiled script uses, such as `awk`.
 - Only functions of the compiled file are exported, not the ones of the files that it imports.
 
 ## Reserved Prefix
