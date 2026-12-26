@@ -40,3 +40,54 @@ main {
 }
 ```
 
+## `file_upload`
+
+```ab
+pub fun file_upload(url: Text, path: Text, method: Text = "PUT", headers: [Text] = [Text]): Text? 
+```
+
+Uploads the content of a file to a given URL and returns the response of the server.
+
+It uses `curl`, or `wget` if `curl` is not available.
+The function fails if the file does not exist, if none of the tools are available,
+or if the server responds with an error.
+
+By default the content is sent as the body of a `PUT` request. Pass another `method` or `headers[]` to change the request.
+To send the file like an HTML form does, use `file_upload_form`.
+
+### Usage
+```ab
+import { file_upload } from "std/http"
+
+main {
+    file_upload("https://example.com/backup.zip", "/tmp/backup.zip")?
+
+    // POST request with a header
+    const response = file_upload("https://example.com/api", "data.json", "POST", [
+        "content-type: application/json"
+    ])?
+    echo(response)
+}
+```
+
+## `file_upload_form`
+
+```ab
+pub fun file_upload_form(url: Text, path: Text, field: Text = "file", headers: [Text] = [Text]): Text? 
+```
+
+Uploads a file as a field of a `multipart/form-data` POST request, like an HTML form does, and returns the response of the server.
+
+The function uses `curl`. It fails if the file does not exist, if `curl` is not available, if `field` contains `=`,
+or if the server responds with an error.
+
+### Usage
+```ab
+import { file_upload_form } from "std/http"
+
+main {
+    const response = file_upload_form("https://example.com/upload", "photo.png", "image")?
+    echo(response)
+}
+```
+

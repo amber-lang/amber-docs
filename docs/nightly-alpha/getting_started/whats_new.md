@@ -97,3 +97,16 @@ import { fetch } from "std/http"
 let response = trust fetch("https://example.com")
 let post_request = trust fetch("https://example.com", "POST", "hello world!", [ "content-type: text/plain" ]) // POST request
 ```
+
+## New functions for uploading files
+
+`file_upload` sends the content of a file to a URL, and `file_upload_form` sends it as a field of a form. Both return the response of the server.
+
+```ab
+import { file_upload, file_upload_form } from "std/http"
+
+main {
+    file_upload("https://example.com/backup.zip", "/tmp/backup.zip")?
+    echo(file_upload_form("https://example.com/upload", "photo.png", "image")?)
+}
+```
