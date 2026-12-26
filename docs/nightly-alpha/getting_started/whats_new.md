@@ -87,6 +87,26 @@ test "can multiply numbers" {
 }
 ```
 
+## New `std/json` module
+
+The new [`std/json`](stdlib/doc/json) library reads and changes JSON. It uses the [`jq`](https://jqlang.org/) command, which has to be installed on the system that runs the script.
+
+```ab
+import { json_get, json_get_array, json_set } from "std/json"
+
+main {
+    const user = "\{\"name\": \"Ada\", \"langs\": [\"en\", \"fr\"]}"
+
+    echo(json_get(user, ".name")?) // Ada
+    for lang in json_get_array(user, ".langs")? {
+        echo(lang)
+    }
+    echo(json_set(user, ".name", "Alan")?) // {"name":"Alan","langs":["en","fr"]}
+}
+```
+
+> WARNING: A path is a `jq` filter, so write it in the script and do not build it from user input.
+
 ## New `fetch` function for HTTP requests
 
 The `fetch` function provides a functionality for making HTTP requests. It intelligently utilizes available command-line tools for network operations, with a failover to bash's network sockets. This function supports a comprehensive set of HTTP methods, including `GET`, `POST`, `PUT`, and `DELETE`.
