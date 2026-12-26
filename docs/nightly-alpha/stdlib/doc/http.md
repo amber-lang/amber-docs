@@ -78,7 +78,7 @@ pub fun file_upload_form(url: Text, path: Text, field: Text = "file", headers: [
 
 Uploads a file as a field of a `multipart/form-data` POST request, like an HTML form does, and returns the response of the server.
 
-The function uses `curl`. It fails if the file does not exist, if `curl` is not available,
+The function uses `curl`. It fails if the file does not exist, if `curl` is not available, if `field` contains `=`,
 or if the server responds with an error.
 
 ### Usage
