@@ -35,6 +35,33 @@ Just like in other programming languages, characters in `Text` literals can be e
 
 Any other escape sequence not listed above will be treated as a literal escape sequence, similar to how Bash handles them. For instance, escaping `\c` will result in the literal `\c` being output.
 
+### Characters
+
+Characters of a text are indexed from zero, just like elements of an array. A negative index counts from the end, and a range returns a part of the text:
+
+```ab
+let word = "hello"
+echo(word[0]) // Outputs: h
+echo(word[-1]) // Outputs: o
+echo(word[1..4]) // Outputs: ell
+```
+
+An index past the end of the text gives an empty text.
+
+You can also replace a single character. The new value can have any length:
+
+```ab
+let word = "hello"
+word[0] = "J"
+echo(word) // Outputs: Jello
+```
+
+If the index is outside of the text, the value is added at that end.
+
+To go through all characters, use the [iterator loop](/basic_syntax/loops#iterator-loop).
+
+> WARNING: What counts as one character depends on the locale of the system that runs the script. In the `C` locale, letters such as `é` are split into bytes.
+
 ## Integer {#int}
 
 Under the hood its value is stored as a string of characters - the same way as it's done in Bash. However when performing operations the values are treated as 64-bit signed integers.
