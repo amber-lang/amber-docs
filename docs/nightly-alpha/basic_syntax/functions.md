@@ -62,6 +62,36 @@ echo(groceries)
 
 The behavior of this keyword is pretty similar to `&` in other C-like programming languages.
 
+## Calling Functions from Shell Scripts {#export}
+
+Amber changes the names of functions in the compiled script, so other shell scripts cannot rely on them. To keep the name of a function, put `export` before `fun`:
+
+```ab
+// tools.ab
+export fun greet(name: Text, greeting: Text = "Hello"): Null {
+    echo("{greeting} {name}!")
+}
+
+export fun double(number: Int): Int {
+    return number * 2
+}
+```
+
+After `amber build tools.ab tools.sh`, a script for the same shell can load the file and call the functions:
+
+```sh
+source ./tools.sh
+greet "Ada"          # Hello Ada!
+greet "Ada" "Hi"     # Hi Ada!
+result=$(double 21)  # 42
+```
+
+> DETAILS: Rules for exported functions:
+- Arguments have to be of type `Text`, `Int`, `Num` or `Bool` and cannot be references. A `Bool` is passed as `1` or `0`.
+- The returned value is printed. An array is printed with one element per line.
+- When the function fails, its exit code is passed to the shell. A missing argument gives the exit code `2`.
+- Only functions of the compiled file are exported, not the ones of the files that it imports.
+
 ## Reserved Prefix
 
 The Amber compiler reserves all identifiers starting with double underscore `__` in addition to keywords like `let`, `if`, etc.
