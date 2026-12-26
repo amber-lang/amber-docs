@@ -1,6 +1,6 @@
 Amber supports three types of loop:
 - **Infinite** loop that can only be broken with a `break` keyword
-- **Iterator** loop that iterates over an array
+- **Iterator** loop that iterates over an array or the characters of a text
 - **While** loop that runs as long as a condition is true
 
 Within loops, the `break` and `continue` keywords can be used to control the flow of execution effectively.
@@ -48,6 +48,18 @@ for index, file in files {
 ```
 
 The above example will iterate through all the files in the array and index them according to their order in the array. As a result, these files will be renamed to `0config.json`, `1file.txt`, and `2audio.mp3`.
+
+The loop also goes through the characters of a text:
+
+```ab
+for index, char in "abc" {
+    echo("{index}: {char}")
+}
+// Outputs:
+// 0: a
+// 1: b
+// 2: c
+```
 
 ## While Loop {#while}
 

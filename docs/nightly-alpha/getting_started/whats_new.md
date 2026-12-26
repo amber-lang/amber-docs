@@ -58,6 +58,21 @@ let arr = [] // Type is generic
 arr += [1]   // Resolved to [Int]
 ```
 
+# Characters of a text
+
+A `Text` can now be used like an array of its characters:
+
+```ab
+let word = "hello"
+word[0] = "J"
+echo(word[1..=2]) // Outputs: el
+for char in word {
+    echo(char)
+}
+```
+
+Read more in [Data Types](/basic_syntax/data_types#characters).
+
 # Array destructing
 
 You can now destruct arrays into separate variables:
