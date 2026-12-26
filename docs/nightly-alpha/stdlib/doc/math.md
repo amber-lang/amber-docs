@@ -86,7 +86,7 @@ pub fun math_pow(base: Num, exponent: Num): Num?
 
 Returns `base` raised to the power of `exponent`
 
-The result has up to 15 significant digits, or all digits if it is an integer below 2^53.
+The result has up to 15 significant digits, or all digits if it is an integer up to 2^53.
 The function fails if the result is not a finite number, such as `0` to the power of `-1`.
 
 ### Usage
