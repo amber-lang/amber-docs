@@ -27,6 +27,10 @@ test "can multiply numbers" {
 
 You can also name your tests for better readability and filter them by name or filename using CLI arguments. Read more in the [Testing Guide](testing).
 
+# Script help
+
+A `///` comment at the top of a script is now printed when the script is run with `--help`. Read more in [Script Help](/basic_syntax/importing#script-help).
+
 # Improved variable diagnostics
 
 The compiler now surfaces clearer warnings when variables are not used, helping you catch mistakes earlier. It also warns when a variable declared with `let` is never modified, encouraging the use of `const` for bindings that never need reassignment.

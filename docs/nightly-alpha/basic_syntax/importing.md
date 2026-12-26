@@ -91,3 +91,30 @@ main (args) {
     }
 }
 ```
+
+### Script Help {#help}
+
+A `///` comment at the top of a script that has a main block describes the script. Amber prints it when the first argument is `--help`:
+
+```ab
+#!/usr/bin/env amber
+/// Backs up a folder.
+///
+/// Usage: backup.sh FOLDER
+
+main(args) {
+    echo("Backing up {args[1]}")
+}
+```
+
+```sh
+$ amber build backup.ab backup.sh
+$ ./backup.sh --help
+Backs up a folder.
+
+Usage: backup.sh FOLDER
+```
+
+Leave an empty line after the comment. A `///` comment directly above a function describes that function instead. No other code of the script runs before the help is printed.
+
+> WARNING: The `amber` command has its own `--help` option. Put `--` before the arguments when you run the script without compiling it first: `amber run backup.ab -- --help`.
