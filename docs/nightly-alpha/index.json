@@ -132,6 +132,11 @@
                     "disableLevels": [3]
                 },
                 {
+                    "path": "stdlib/doc/json",
+                    "title": "JSON",
+                    "disableLevels": [3]
+                },
+                {
                     "path": "stdlib/doc/math",
                     "title": "Math",
                     "disableLevels": [3]
