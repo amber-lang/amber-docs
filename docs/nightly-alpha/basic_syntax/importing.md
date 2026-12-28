@@ -117,4 +117,6 @@ Usage: backup.sh FOLDER
 
 Leave an empty line after the comment. A `///` comment directly above a function describes that function instead. No other code of the script runs before the help is printed.
 
+A script that uses the text `--help` in its own code is left alone, so it can print its own help.
+
 > WARNING: The `amber` command has its own `--help` option. Put `--` before the arguments when you run the script without compiling it first: `amber run backup.ab -- --help`.
