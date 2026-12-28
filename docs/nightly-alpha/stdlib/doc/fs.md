@@ -250,6 +250,9 @@ pub fun temp_dir_create(template: Text = "tmp.XXXXXXXXXX", auto_delete: Bool = f
 ```
 
 Create a temporary directory and return the path.
+Auto deletion runs on shell exit and cannot run after SIGKILL.
+Keep shared lock files outside force-deleted directories, since recursive
+deletion removes every entry, including files created by another process.
 Please note this does not respect _CS_DARWIN_USER_TEMP_DIR environment variable.
 
 ### Usage
@@ -272,3 +275,15 @@ Runs from the EXIT trap, so each directory is removed independently.
 ```ab
 import { temp_dirs_cleanup } from "std/fs"
 ```
+## `temp_dirs_cleanup_handler`
+
+```ab
+fun temp_dirs_cleanup_handler(): Text 
+```
+
+## `temp_dirs_on_exit`
+
+```ab
+fun temp_dirs_on_exit(previous: Text): Null 
+```
+
