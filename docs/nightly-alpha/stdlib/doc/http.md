@@ -55,6 +55,9 @@ or if the server responds with an error.
 By default the content is sent as the body of a `PUT` request. Pass another `method` or `headers[]` to change the request.
 To send the file like an HTML form does, use `file_upload_form`.
 
+If the server answers with a `303` redirect, `curl` opens the new address with `GET` only for the default `PUT` request.
+With another `method`, or a URL that ends with a slash or has no path, it repeats the method without the file.
+
 ### Usage
 ```ab
 import { file_upload } from "std/http"
@@ -80,6 +83,7 @@ Uploads a file as a field of a `multipart/form-data` POST request, like an HTML 
 
 The function uses `curl`. It fails if the file does not exist, if `curl` is not available, if `field` contains `=`,
 or if the server responds with an error.
+Pass the final address: after a `301`, `302` or `303` redirect `curl` opens the new address with `GET` and without the file.
 
 ### Usage
 ```ab
