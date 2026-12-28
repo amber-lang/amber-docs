@@ -25,6 +25,19 @@ fun myFunction(arg1: Int, arg2: Int): Int {
 }
 ```
 
+You can also specify the type of only some of the arguments. The others accept a value of any type:
+
+```ab
+fun printTimes(value, times: Int): Null {
+    for _ in 0..times {
+        echo(value)
+    }
+}
+
+printTimes("Hello", 2)
+printTimes(42, 1)
+```
+
 An interesting fact about functions is that they are not parsed unless they are used. This behavior exists because Amber allows you to omit specifying any type at all. When you use such function - then it generates different variants of this function with types that were used (without any duplications).
 
 On the condition that you specify an argument's type, you can also specify its default value — it will be used if none other is provided when the function is called:
