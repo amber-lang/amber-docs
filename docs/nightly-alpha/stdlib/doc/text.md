@@ -56,6 +56,8 @@ pub fun count_lines(text: Text): Int
 
 Counts the number of lines in the given text.
 
+A newline at the end of the text ends the last line and does not start another one.
+
 ### Usage
 ```ab
 import { count_lines } from "std/text"
@@ -211,6 +213,8 @@ pub fun parse_int(text: Text): Int?
 
 Attempts to parse a given text into an `Int` number.
 
+The number is always decimal, so leading zeros and a plus sign are removed.
+
 ### Usage
 ```ab
 import { parse_int } from "std/text"
@@ -296,7 +300,7 @@ echo(replace_regex("Put number 255 in brackets", "([0-9]+)", "(\1)", true)); // 
 pub fun reversed(text: Text): Text 
 ```
 
-Reverses text using `rev`.
+Reverses text using `rev`. In a text with several lines, the order of the lines is reversed too.
 
 ### Usage
 ```ab
