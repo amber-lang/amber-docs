@@ -133,7 +133,7 @@ pub fun file_extract(path: Text, target: Text): Null?
 
 Extract the file detecting from the filename the extension
 Supports: bz2, gz, xz, bz2, deb, rar, rpm, tar(gz/xz/bz), zip(war/jar), 7z
-Note: Not all the commands supports the output folder path
+The content goes to the target folder, and the archive is kept
 
 ### Usage
 ```ab
@@ -142,6 +142,12 @@ import { file_extract } from "std/fs"
 main {
     file_extract("archive.tar.gz", "/tmp/extracted")?
 }
+```
+
+## `file_extract_single`
+
+```ab
+fun file_extract_single(tool: Text, extension: Text, path: Text, target: Text): Null? 
 ```
 
 ## `file_glob`

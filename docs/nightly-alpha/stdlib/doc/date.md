@@ -8,12 +8,15 @@ Adds a value to a date passed in the unix epoch format in seconds.
 Example : `date_add(date, 3, "days")`
 
 Available units:
-- years
-- months
+- years (always 365 days)
+- months (always 30 days)
 - days
 - hours
 - minutes
 - seconds
+
+Months and years have a fixed length, so the day of the month can change.
+In UTC, one month after January 31st is March 2nd, or March 1st in a leap year.
 
 ### Usage
 ```ab
@@ -108,12 +111,15 @@ Subtracts a value from a date passed in the unix epoch format in seconds.
 Example : `date_sub(date, 5, "hours")`
 
 Available units:
-- years
-- months
+- years (always 365 days)
+- months (always 30 days)
 - days
 - hours
 - minutes
 - seconds
+
+Months and years have a fixed length, so the day of the month can change.
+In UTC, one month before March 31st is March 1st.
 
 ### Usage
 ```ab
