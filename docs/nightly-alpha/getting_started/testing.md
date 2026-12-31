@@ -18,6 +18,26 @@ test {
 }
 ```
 
+## Working Directory
+
+Each test runs in its own empty temporary directory, which is removed when the test ends. A test can create files without cleaning up, and tests that run at the same time do not see each other's files.
+
+```ab
+import { assert_eq } from "std/test"
+import { file_read, file_write } from "std/fs"
+
+test "can write a file" {
+    trust file_write("note.txt", "hello")
+    assert_eq(trust file_read("note.txt"), "hello")
+}
+```
+
+Relative paths in `import` are not affected. If your tests read files of your project by a relative path, run them in the current directory instead:
+
+```bash
+amber test --no-temp-dir
+```
+
 ## CLI Test Filtering
 
 The `amber test` command is designed to verify the correctness of your code by executing test blocks. By default, it recursively finds and runs all tests in the current directory. You can narrow down which tests to run by providing filter arguments.
