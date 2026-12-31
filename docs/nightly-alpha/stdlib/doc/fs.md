@@ -193,6 +193,8 @@ pub fun file_read(path: Text): Text?
 
 Gets file contents from a path.
 
+One newline at the end of the file is removed, because `file_write` adds it. Other newlines are kept.
+
 ### Usage
 ```ab
 import { file_read } from "std/fs"
